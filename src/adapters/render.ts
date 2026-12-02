@@ -1,6 +1,6 @@
 import type { Component, Dna } from '../dna.js';
 import { esc } from '../util.js';
-import { kebab } from '../util.js';
+import { kebab, selectorLabel } from '../util.js';
 import type { OutFile } from './types.js';
 
 const tick = (s: string) => '`' + s + '`';
@@ -26,7 +26,7 @@ export function rulesMarkdown(dna: Dna): string {
     '## Component inventory',
     ...dna.components.slice(0, 80).map(c => {
       const v = Object.entries(c.variants).map(([k, x]) => `${k}=[${x.join('|')}]`).join(', ');
-      return `- ${tick(c.framework === 'angular' ? `<${c.selector}>` : c.name)} — ${c.file}${v ? ' · ' + v : ''}`;
+      return `- ${tick(label(c))} — ${c.file}${v ? ' · ' + v : ''}`;
     }),
     dna.components.length > 80 ? `- …and ${dna.components.length - 80} more (see docs/ai/components.md)` : null,
     dna.components.length === 0 ? '_No components detected._' : null, '',
@@ -50,7 +50,7 @@ const propTable = (c: Component) => c.props.length
   ? '| Name | Type | Notes |\n|---|---|---|\n' + c.props.map(p => `| ${tick(p.name)} | ${tick(esc(p.type))} | ${p.kind === 'prop' ? (p.required ? 'required' : 'optional') : p.kind + (p.required ? ' (required)' : '')} |`).join('\n')
   : '_No typed API detected — read the source file._';
 
-const label = (c: Component) => (c.framework === 'angular' ? `<${c.selector}>` : c.name);
+const label = (c: Component) => (c.framework === 'angular' ? selectorLabel(c.selector ?? c.name) : c.name);
 const lang = (c: Component) => (c.framework === 'angular' ? 'html' : 'tsx');
 
 export function componentSkill(c: Component, dna: Dna): OutFile {

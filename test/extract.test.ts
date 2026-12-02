@@ -40,3 +40,16 @@ test('generate writes every target, preserves user content, and is idempotent', 
 test('unknown target is rejected', () => {
   assert.throws(() => resolveTargets('cursor,nope'), /Unknown target/);
 });
+
+test('extracts Angular attribute-selector components without crashing', async () => {
+  const NG = path.join(import.meta.dirname, 'fixtures', 'ng-app');
+  const dna = await extractAll(NG);
+  const row = dna.components.find(c => c.selector === '[app-table-four-campaign-row]')!;
+  assert.ok(row, 'row component is detected');
+  assert.ok(row.example && row.example.code.length > 0, 'row has a non-empty example');
+  assert.ok(row.example!.code.includes('app-table-four-campaign-row'), 'example references the selector');
+  const campaign = row.props.find(p => p.name === 'campaign')!;
+  assert.equal(campaign.required, true, 'campaign input is required');
+  const badge = dna.components.find(c => c.name === 'BadgeComponent')!;
+  assert.ok(badge.example!.code.startsWith('<app-badge'), 'badge example starts with <app-badge');
+});

@@ -28,3 +28,25 @@ export function balanced(t: string, i: number): string {
   }
   return t.slice(i + 1);
 }
+
+export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Regex that finds one usage of an Angular selector (element, [attr], or el[attr]) in templates. */
+export function selectorUsageRe(selector: string): RegExp | null {
+  const sel = selector.split(',')[0].trim();
+  const el = sel.match(/^([a-z][\w-]*)$/i);
+  if (el) {
+    const t = escapeRe(el[1]);
+    return new RegExp(`<${t}\\b[^>]*?(?:/>|>[\\s\\S]{0,200}?</${t}>)`);
+  }
+  const at = sel.match(/^([a-z][\w-]*)?\[([\w-]+)(?:[~|^$*]?=[^\]]*)?\]$/i);
+  if (at) {
+    const tag = at[1] ? escapeRe(at[1]) : '[\\w-]+';
+    return new RegExp(`<(${tag})\\b[^>]*?\\b${escapeRe(at[2])}\\b[^>]*?(?:/>|>[\\s\\S]{0,200}?</\\1>)`);
+  }
+  return null; // class selectors etc. — skip the example
+}
+
+/** Label for an Angular selector: element -> <app-x>, attribute -> [appX] */
+export const selectorLabel = (sel: string) =>
+  /^[a-z][\w-]*$/i.test(sel.trim()) ? `<${sel.trim()}>` : sel.trim();

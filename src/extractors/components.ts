@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Ctx } from '../context.js';
 import type { Component, Page } from '../dna.js';
-import { balanced, head, read, uniq } from '../util.js';
+import { balanced, escapeRe, head, read, selectorUsageRe, uniq } from '../util.js';
 
 type Prop = Component['props'][number];
 
@@ -45,7 +45,7 @@ function angularApi(t: string): Prop[] {
 
 export function extractComponents(ctx: Ctx): { components: Component[]; pages: Page[] } {
   const dirs = ['components?', 'ui', 'shared', 'elements', 'primitives', 'widgets', 'atoms', 'molecules', ...(ctx.config.componentDirs ?? [])];
-  const COMP_DIR = new RegExp(`(${dirs.join('|')})/`, 'i');
+  const COMP_DIR = new RegExp(`(${dirs.map(escapeRe).join('|')})/`, 'i');
   const PAGE_DIR = /(^|\/)(app|pages?|views?|features?|routes?)\//i;
 
   const alias = Object.entries<string[]>(ctx.tsconfig.compilerOptions?.paths ?? {}).find(([k]) => k === '@/*' || k === '~/*');
@@ -84,9 +84,10 @@ export function extractComponents(ctx: Ctx): { components: Component[]; pages: P
 
   // Attach a real usage example from elsewhere in the codebase
   for (const c of components) {
-    const tag = c.framework === 'angular' ? c.selector : c.name;
-    if (!tag) continue;
-    const re = new RegExp(`<${tag}\\b[^>]*?(?:/>|>[\\s\\S]{0,200}?</${tag}>)`);
+    const re = c.framework === 'angular'
+      ? (c.selector ? selectorUsageRe(c.selector) : null)
+      : new RegExp(`<${escapeRe(c.name)}\\b[^>]*?(?:/>|>[\\s\\S]{0,200}?</${escapeRe(c.name)}>)`);
+    if (!re) continue;
     for (const s of ctx.src) {
       if (s.rel === c.file) continue;
       const m = s.text.match(re);
