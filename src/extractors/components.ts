@@ -1,10 +1,9 @@
 import path from 'node:path';
 import type { Ctx } from '../context.js';
 import type { Component, Page } from '../dna.js';
-import { balanced, escapeRe, head, read, selectorUsageRe } from '../util.js';
+import { balanced, escapeRe, head, selectorUsageRe } from '../util.js';
+import { extractAngularComponentsAST } from './angular-ast.js';
 import { extractComponentsAST } from './components-ast.js';
-
-type Prop = Component['props'][number];
 
 function parseVariants(t: string): Record<string, string[]> {
   const vi = t.search(/variants\s*:\s*\{/);
@@ -19,20 +18,6 @@ function parseVariants(t: string): Record<string, string[]> {
     re.lastIndex = s + inner.length + 2;
   }
   return res;
-}
-function angularApi(t: string): Prop[] {
-  const inputs: Prop[] = [
-    ...[...t.matchAll(/@Input\(([^)]*)\)\s*(\w+)([!?])?\s*(?::\s*([^;=\n]+))?/g)].map(m => ({
-      name: m[2], type: (m[4] ?? 'any').trim(), isRequired: /required\s*:\s*true/.test(m[1]) || m[3] === '!', kind: 'input' as const })),
-    ...[...t.matchAll(/(\w+)\s*=\s*input(\.required)?(?:<([^>(]+)>)?\(/g)].map(m => ({
-      name: m[1], type: m[3] ?? 'inferred', isRequired: !!m[2], kind: 'input' as const })),
-  ];
-  const outputs: Prop[] = [
-    ...[...t.matchAll(/@Output\(\)\s*(\w+)/g)].map(m => ({ name: m[1], type: 'EventEmitter', isRequired: false, kind: 'output' as const })),
-    ...[...t.matchAll(/(\w+)\s*=\s*output(?:<([^>(]+)>)?\(/g)].map(m => ({
-      name: m[1], type: m[2] ?? 'void', isRequired: false, kind: 'output' as const })),
-  ];
-  return [...inputs, ...outputs];
 }
 
 export function extractComponents(ctx: Ctx): { components: Component[]; pages: Page[] } {
@@ -51,17 +36,16 @@ export function extractComponents(ctx: Ctx): { components: Component[]; pages: P
   const components: Component[] = [];
   const pages: Page[] = [];
   const reactFiles: { abs: string; rel: string; text: string }[] = [];
+  const angularFiles: { abs: string; rel: string; text: string }[] = [];
 
   for (const s of ctx.src) {
     const base = path.basename(s.rel);
-    if (/\.component\.ts$/.test(base)) {
-      const cls = s.text.match(/export\s+class\s+(\w+)/)?.[1];
-      if (!cls) continue;
-      const selector = s.text.match(/selector:\s*['"]([^'"]+)['"]/)?.[1];
+    if (/\.ts$/.test(base) && !/\.d\.ts$/.test(base) && s.text.includes('@Component')) {
+      // Angular components are extracted via the TypeScript AST (ts-morph) + @angular/compiler.
       if (/(pages?|views?|features?|routes?)\//i.test(s.rel) && !COMP_DIR.test(s.rel)) {
         pages.push({ file: s.rel, snippet: head(s.text, 50) });
       } else {
-        components.push({ name: cls, framework: 'angular', file: s.rel, importPath: importPath(s.rel), selector, props: angularApi(s.text), variants: {} });
+        angularFiles.push({ abs: s.f, rel: s.rel, text: s.text });
       }
     } else if (/\.(tsx|jsx)$/.test(base)) {
       const isRoute = /^(page|layout|template|loading|error|not-found|route)\.[tj]sx$/.test(base);
@@ -83,6 +67,16 @@ export function extractComponents(ctx: Ctx): { components: Component[]; pages: P
     c.file = rf.rel;
     c.importPath = importPath(rf.rel);
     c.variants = parseVariants(rf.text);
+    components.push(c);
+  }
+
+  // AST-based component extraction for Angular (exact inputs/outputs, JSDoc, template usage).
+  const ngComponents = extractAngularComponentsAST(angularFiles.map(a => a.abs));
+  for (const c of ngComponents) {
+    const af = angularFiles.find(a => a.abs === c.file);
+    if (!af) continue;
+    c.file = af.rel;
+    c.importPath = importPath(af.rel);
     components.push(c);
   }
 

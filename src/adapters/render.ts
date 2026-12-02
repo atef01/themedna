@@ -48,8 +48,9 @@ export function rulesMarkdown(dna: Dna): string {
 
 const propTable = (c: Component) => c.props.length
   ? '| Name | Type | Notes |\n|---|---|---|\n' + c.props.map(p => {
+    const kindLabel = p.kind === 'input' ? 'Input' : p.kind === 'output' ? 'Output (event)' : null;
     const notes = [
-      p.kind && p.kind !== 'prop' ? p.kind + (p.isRequired ? ' (required)' : '') : (p.isRequired ? 'required' : 'optional'),
+      kindLabel ? kindLabel + (p.isRequired ? ' (required)' : '') : (p.isRequired ? 'required' : 'optional'),
       p.defaultValue !== undefined ? `default: ${tick(esc(p.defaultValue))}` : null,
       p.jsDoc ? esc(p.jsDoc) : null,
     ].filter(Boolean).join(' · ');

@@ -31,6 +31,8 @@ export const Component = z.object({
   description: z.string().optional(),
   props: z.array(Prop),
   variants: z.record(z.string(), z.array(z.string())),
+  /** Angular only: attribute/input/output names used in the component's HTML template. */
+  templateUsage: z.array(z.string()).optional(),
   example: z.object({ code: z.string(), file: z.string() }).optional(),
 });
 
