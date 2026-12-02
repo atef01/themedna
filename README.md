@@ -90,7 +90,7 @@ test/               node:test + fixture Next.js app
 
 ## Limits
 
-- Extraction is regex-based (fast, zero parsing deps). Swap in the TypeScript compiler API / PostCSS in `extractors/` for complex prop types.
+- Component extraction uses AST parsing (via ts-morph) for exact prop types and JSDoc. CSS and Tailwind extraction remains regex-based for zero-config speed.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
 - Tailwind v4 `@theme` tokens are read as CSS variables.
 

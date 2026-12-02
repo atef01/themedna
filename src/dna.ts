@@ -15,8 +15,11 @@ export const Token = z.object({
 export const Prop = z.object({
   name: z.string(),
   type: z.string(),
-  required: z.boolean(),
-  kind: z.enum(['prop', 'input', 'output']),
+  isRequired: z.boolean(),
+  defaultValue: z.string().optional(),
+  jsDoc: z.string().optional(),
+  /** Angular inputs/outputs vs plain React props. Optional for backward compat. */
+  kind: z.enum(['prop', 'input', 'output']).optional(),
 });
 
 export const Component = z.object({
@@ -25,6 +28,7 @@ export const Component = z.object({
   file: z.string(),
   importPath: z.string(),
   selector: z.string().optional(),
+  description: z.string().optional(),
   props: z.array(Prop),
   variants: z.record(z.string(), z.array(z.string())),
   example: z.object({ code: z.string(), file: z.string() }).optional(),

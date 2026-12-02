@@ -47,7 +47,14 @@ export function rulesMarkdown(dna: Dna): string {
 }
 
 const propTable = (c: Component) => c.props.length
-  ? '| Name | Type | Notes |\n|---|---|---|\n' + c.props.map(p => `| ${tick(p.name)} | ${tick(esc(p.type))} | ${p.kind === 'prop' ? (p.required ? 'required' : 'optional') : p.kind + (p.required ? ' (required)' : '')} |`).join('\n')
+  ? '| Name | Type | Notes |\n|---|---|---|\n' + c.props.map(p => {
+    const notes = [
+      p.kind && p.kind !== 'prop' ? p.kind + (p.isRequired ? ' (required)' : '') : (p.isRequired ? 'required' : 'optional'),
+      p.defaultValue !== undefined ? `default: ${tick(esc(p.defaultValue))}` : null,
+      p.jsDoc ? esc(p.jsDoc) : null,
+    ].filter(Boolean).join(' · ');
+    return `| ${tick(p.name)} | ${tick(esc(p.type))} | ${notes} |`;
+  }).join('\n')
   : '_No typed API detected — read the source file._';
 
 const label = (c: Component) => (c.framework === 'angular' ? selectorLabel(c.selector ?? c.name) : c.name);

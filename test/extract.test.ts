@@ -49,7 +49,7 @@ test('extracts Angular attribute-selector components without crashing', async ()
   assert.ok(row.example && row.example.code.length > 0, 'row has a non-empty example');
   assert.ok(row.example!.code.includes('app-table-four-campaign-row'), 'example references the selector');
   const campaign = row.props.find(p => p.name === 'campaign')!;
-  assert.equal(campaign.required, true, 'campaign input is required');
+  assert.equal(campaign.isRequired, true, 'campaign input is required');
   const badge = dna.components.find(c => c.name === 'BadgeComponent')!;
   assert.ok(badge.example!.code.startsWith('<app-badge'), 'badge example starts with <app-badge');
 });
