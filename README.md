@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="assets/cover.png" alt="themedna — extract your theme's DNA into rules, skills and docs for AI coding agents" width="100%">
+</p>
 # themedna
 
 Extract the DNA of an Angular / Next.js theme and generate **Rules**, **Skills** and **Docs** for AI coding agents (Cursor, GitHub Copilot, Windsurf, Claude Code, Codex / AGENTS.md).
