@@ -2,6 +2,28 @@
   "name": "themedna",
   "version": "0.1.0",
   "description": "Extract the DNA of a design-system theme and generate rules, skills and docs for AI coding agents",
+  "license": "MIT",
+  "author": "atef01",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atef01/themedna.git"
+  },
+  "homepage": "https://github.com/atef01/themedna#readme",
+  "bugs": {
+    "url": "https://github.com/atef01/themedna/issues"
+  },
+  "keywords": [
+    "design-system",
+    "ai-agents",
+    "cursor",
+    "copilot",
+    "windsurf",
+    "claude",
+    "angular",
+    "nextjs",
+    "tailwind",
+    "cli"
+  ],
   "type": "module",
   "bin": {
     "themedna": "./dist/cli.js"
