@@ -1,8 +1,14 @@
 <p align="center">
   <img src="assets/cover.png" alt="themedna — extract your theme's DNA into rules, skills and docs for AI coding agents" width="100%">
 </p>
-# themedna
 
+<p align="center">
+  <a href="https://github.com/atef01/themedna/actions/workflows/ci.yml">
+    <img src="https://github.com/atef01/themedna/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+</p>
+
+# themedna
 Extract the DNA of an Angular / Next.js theme and generate **Rules**, **Skills** and **Docs** for AI coding agents (Cursor, GitHub Copilot, Windsurf, Claude Code, Codex / AGENTS.md).
 
 ```
@@ -80,3 +86,7 @@ test/               node:test + fixture Next.js app
 - Extraction is regex-based (fast, zero parsing deps). Swap in the TypeScript compiler API / PostCSS in `extractors/` for complex prop types.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
 - Tailwind v4 `@theme` tokens are read as CSS variables.
+
+## License
+
+MIT © atef01
