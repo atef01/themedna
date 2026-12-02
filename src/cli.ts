@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+import { Command } from 'commander';
+import pc from 'picocolors';
+import { adapterIds } from './adapters/index.js';
+import { checkCommand } from './commands/check.js';
+import { extractCommand } from './commands/extract.js';
+import { generateCommand } from './commands/generate.js';
+import { initCommand } from './commands/init.js';
+import { syncCommand } from './commands/sync.js';
+import { watchCommand } from './commands/watch.js';
+
+const program = new Command();
+const T = `comma list of: ${adapterIds.join(', ')} | all`;
+const DNA = 'themedna/dna.json';
+
+program.name('themedna').description('Extract design-system DNA and generate rules, skills and docs for AI coding agents').version('0.1.0');
+
+program.command('init').description('Create themedna.config.json').argument('[dir]', 'project directory', '.').action(initCommand);
+
+program.command('extract').description('Scan a theme and write dna.json')
+  .argument('[dir]', 'project directory', '.').option('-o, --out <file>', 'output file', DNA).action(extractCommand);
+
+program.command('generate').description('Render agent files from dna.json')
+  .option('-i, --in <file>', 'dna file', DNA).option('-t, --targets <list>', T)
+  .option('-o, --out <dir>', 'project root to write into', '.').option('--no-docs', 'skip docs/ai/*').action(generateCommand);
+
+for (const [name, desc, fn] of [
+  ['sync', 'extract + generate in one step', syncCommand],
+  ['check', 'fail (exit 1) if generated files are stale — for CI', checkCommand],
+  ['watch', 'regenerate on theme changes', watchCommand],
+] as const) {
+  program.command(name).description(desc).argument('[dir]', 'project directory', '.')
+    .option('-t, --targets <list>', T).option('--dna <file>', 'dna file (relative to dir)', DNA).option('--no-docs', 'skip docs/ai/*')
+    .action(fn as any);
+}
+
+program.parseAsync().catch(e => { console.error(pc.red('✗ ' + (e?.message ?? e))); process.exit(1); });
