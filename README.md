@@ -3,13 +3,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/atef01/themedna/actions/workflows/ci.yml">
-    <img src="https://github.com/atef01/themedna/actions/workflows/ci.yml/badge.svg" alt="CI">
-  </a>
+  <a href="https://www.npmjs.com/package/themedna"><img src="https://img.shields.io/npm/v/themedna?color=cb3837&logo=npm" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/themedna"><img src="https://img.shields.io/npm/dm/themedna?color=cb3837&logo=npm" alt="npm downloads"></a>
+  <a href="https://github.com/atef01/themedna/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/themedna?color=blue" alt="License: MIT"></a>
+  <a href="https://github.com/atef01/themedna/actions/workflows/ci.yml"><img src="https://github.com/atef01/themedna/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
 # themedna
-Extract the DNA of an Angular / Next.js theme and generate **Rules**, **Skills** and **Docs** for AI coding agents (Cursor, GitHub Copilot, Windsurf, Claude Code, Codex / AGENTS.md).
+
+**Extract the DNA of an Angular / Next.js theme** and generate **Rules**, **Skills** and **Docs** for AI coding agents (Cursor, GitHub Copilot, Windsurf, Claude Code, Codex / AGENTS.md).
+
+Stop re-explaining your design system to every agent. Point `themedna` at your app once — it reads the real theme source and writes the agent files for you.
 
 ```
 Scan → Extract → dna.json → Adapters → agent files
@@ -18,7 +22,10 @@ Scan → Extract → dna.json → Adapters → agent files
 ## Quick start
 
 ```bash
-npm install && npm run build
+# Install the published package (or use `npx themedna` for one-off runs)
+npm install themedna
+# Prefer a global CLI? npm i themedna -g   → then run `themedna` instead of `npx themedna`
+
 cd /path/to/your-app
 npx themedna init          # optional: themedna.config.json (project rules, ignore, targets)
 npx themedna sync          # extract + generate everything
@@ -86,6 +93,12 @@ test/               node:test + fixture Next.js app
 - Extraction is regex-based (fast, zero parsing deps). Swap in the TypeScript compiler API / PostCSS in `extractors/` for complex prop types.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
 - Tailwind v4 `@theme` tokens are read as CSS variables.
+
+## Contributing & Support
+
+- **Report bugs & request features:** [GitHub Issues](https://github.com/atef01/themedna/issues)
+- Found a bug, or want support for a new agent (adapter)? Open an issue — bug reports and new adapter requests are very welcome.
+- Source & documentation: [github.com/atef01/themedna](https://github.com/atef01/themedna)
 
 ## License
 
