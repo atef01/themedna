@@ -19,6 +19,13 @@ export const adapters: Adapter[] = [
     pageSkill(dna),
     ...dna.components.slice(0, 80).map(c => componentSkill(c, dna)),
   ] },
+  { id: 'gemini', label: 'Gemini CLI', render: dna => [{ path: 'GEMINI.md', content: rulesMarkdown(dna), merge: true }] },
+  { id: 'cline', label: 'Cline', render: dna => [{ path: '.clinerules', content: rulesMarkdown(dna), merge: true }] },
+  { id: 'aider', label: 'Aider', render: dna => [{ path: '.aider.instructions.md', content: rulesMarkdown(dna), merge: true }] },
+  { id: 'zed', label: 'Zed', render: dna => [{ path: '.zed/rules.md', content: rulesMarkdown(dna), merge: true }] },
+  { id: 'jetbrains', label: 'JetBrains AI', render: dna => [{ path: '.ai/assistant.md', content: rulesMarkdown(dna), merge: true }] },
+  { id: 'amazonq', label: 'Amazon Q', render: dna => [{ path: '.amazonq/rules.md', content: rulesMarkdown(dna), merge: true }] },
+  { id: 'kilo', label: 'Kilo Code', render: dna => [{ path: '.kilocode/rules.md', content: rulesMarkdown(dna), merge: true }] },
 ];
 
 export const adapterIds = adapters.map(a => a.id);

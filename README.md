@@ -53,6 +53,13 @@ npx themedna watch         # regenerate on theme changes
 | `windsurf` | `.windsurf/rules/design-system.md` |
 | `agents` | `AGENTS.md` |
 | `claude` | `CLAUDE.md`, `.claude/skills/use-<component>/SKILL.md`, `.claude/skills/new-page/SKILL.md` |
+| `gemini` | `GEMINI.md` |
+| `cline` | `.clinerules` |
+| `aider` | `.aider.instructions.md` |
+| `zed` | `.zed/rules.md` |
+| `jetbrains` | `.ai/assistant.md` |
+| `amazonq` | `.amazonq/rules.md` |
+| `kilo` | `.kilocode/rules.md` |
 | docs (always, `--no-docs` to skip) | `docs/ai/design-tokens.md`, `components.md`, `patterns.md`, `dna.json` |
 
 `AGENTS.md`, `CLAUDE.md` and `copilot-instructions.md` are **merged**: only the block between
@@ -90,7 +97,8 @@ test/               node:test + fixture Next.js app
 
 ## Limits
 
-- **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc. CSS and Tailwind extraction remains regex-based for zero-config speed.
+- **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc.
+- CSS and Tailwind extraction remains regex-based for zero-config speed.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
 - Tailwind v4 `@theme` tokens are read as CSS variables.
 
