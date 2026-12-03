@@ -1,0 +1,1 @@
+export const note = 'typo is "--primry" here'

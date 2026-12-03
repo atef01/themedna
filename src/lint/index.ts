@@ -91,7 +91,9 @@ export async function lintProject(rootDir: string, opts: { paths?: string[]; dna
     if (!/\.(tsx|jsx|ts|html|css|scss|sass|less)$/.test(f)) continue;
     const txt = fs.readFileSync(f, 'utf8');
     for (const m of txt.matchAll(/(--[\w-]+)\s*:/g)) knownVars.add(m[1]);
-    for (const m of txt.matchAll(/["'`](--[\w-]+)["'`]/g)) knownVars.add(m[1]);
+    for (const m of txt.matchAll(/["'`](--[\w-]+)["'`]\s*:/g)) knownVars.add(m[1]);
+    for (const m of txt.matchAll(/setProperty\(\s*["'`](--[\w-]+)["'`]/g)) knownVars.add(m[1]);
+    for (const m of txt.matchAll(/variable\s*:\s*["'`](--[\w-]+)["'`]/g)) knownVars.add(m[1]);
   }
 
   const findings: Finding[] = [];

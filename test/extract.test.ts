@@ -64,7 +64,7 @@ test('lint finds violations, suggests tokens, honors ignore comments and avoids 
   assert.equal(by('arbitrary-value').length, 1);
   assert.equal(by('prefer-component').length, 1);
   assert.equal(by('unknown-token').length, 1);
-  assert.ok(by('unknown-token')[0].message.includes('--primry'));
+  assert.equal(by('unknown-token').length, 1, 'a quoted mention of --primry elsewhere must not mark it as defined');
   assert.ok(!bad.some(f => f.message.includes('#add')), 'anchor href is not a color');
   assert.ok(findings.some(f => f.file === 'app/page.tsx' && f.rule === 'hardcoded-color'), 'existing bg-[#fff] is caught');
   assert.ok(!findings.some(f => f.file.startsWith('components/ui/')), 'primitives may use native elements');

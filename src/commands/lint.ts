@@ -1,7 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import pc from 'picocolors';
 import { lintProject } from '../lint/index.js';
 
 export async function lintCommand(paths: string[], opts: { dir: string; dna?: string; json?: boolean; quiet?: boolean; maxWarnings?: string }) {
+  if (paths.length === 1 && opts.dir === '.' && fs.existsSync(path.join(paths[0], 'package.json'))) {
+    opts.dir = paths[0];
+    paths = [];
+  }
   const { findings: all, filesScanned } = await lintProject(opts.dir, { paths, dnaFile: opts.dna });
   const findings = opts.quiet ? all.filter(f => f.severity === 'error') : all;
   const errors = all.filter(f => f.severity === 'error').length;
