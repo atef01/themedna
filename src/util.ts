@@ -12,8 +12,21 @@ export function walk(dir: string, ignore: Set<string>, out: string[] = []): stri
   return out;
 }
 export const read = (f: string): string => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+export function stripJsonc(src: string): string {
+  let out = '', i = 0, inStr = false;
+  src = src.replace(/^\uFEFF/, '');
+  while (i < src.length) {
+    const c = src[i], n = src[i + 1];
+    if (inStr) { out += c; if (c === '\\') { out += n ?? ''; i += 2; continue; } if (c === '"') inStr = false; i++; continue; }
+    if (c === '"') { inStr = true; out += c; i++; continue; }
+    if (c === '/' && n === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (c === '/' && n === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; continue; }
+    out += c; i++;
+  }
+  return out.replace(/,(\s*[}\]])/g, '$1');
+}
 export function readJson<T = any>(p: string): T | null {
-  try { return JSON.parse(fs.readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')); } catch { return null; }
+  try { return JSON.parse(stripJsonc(fs.readFileSync(p, 'utf8'))); } catch { return null; }
 }
 export const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[\s_.]+/g, '-').toLowerCase();
 export const uniq = <T>(a: T[]) => [...new Set(a)];
