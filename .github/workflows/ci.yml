@@ -27,3 +27,9 @@ jobs:
           cp -r test/fixtures/next-app /tmp/smoke
           node dist/cli.js sync /tmp/smoke
           node dist/cli.js check /tmp/smoke
+      - name: Lint smoke test
+        run: |
+          node dist/cli.js lint -C test/fixtures/ng-app
+          if node dist/cli.js lint -C test/fixtures/lint-app --quiet > /dev/null; then
+            echo "lint should have failed on lint-app"; exit 1
+          fi
