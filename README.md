@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/cover.png" alt="themedna — extract your theme's DNA into rules, skills and docs for AI coding agents" width="100%">
+  <img src="assets/cover.png" alt="themedna cover" width="100%">
 </p>
 
 <p align="center">
@@ -43,6 +43,7 @@ npx themedna watch         # regenerate on theme changes
 | `sync [dir]` | extract + generate |
 | `check [dir]` | Fail if DNA or generated files are out of date |
 | `watch [dir]` | `sync` on every change |
+| `lint [paths...]` | Check code against the design system |
 | `mcp` | Start an MCP server (stdio) exposing the design system to AI agents |
 
 ## Output
@@ -63,8 +64,7 @@ npx themedna watch         # regenerate on theme changes
 | `kilo` | `.kilocode/rules.md` |
 | docs (always, `--no-docs` to skip) | `docs/ai/design-tokens.md`, `components.md`, `patterns.md`, `dna.json` |
 
-`AGENTS.md`, `CLAUDE.md` and `copilot-instructions.md` are **merged**: only the block between
-`<!-- themedna:start -->` and `<!-- themedna:end -->` is managed, so your hand-written notes survive.
+`AGENTS.md`, `CLAUDE.md` and `copilot-instructions.md` are **merged**: only the block between `<!-- themedna:start -->` and `<!-- themedna:end -->` is managed, so your hand-written notes survive.
 
 ## Config (`themedna.config.json`)
 
@@ -81,34 +81,22 @@ npx themedna watch         # regenerate on theme changes
 ## Add a new agent
 
 1. Create an adapter in `src/adapters/index.ts`:
+
    ```ts
    { id: 'myagent', label: 'My Agent', render: dna => [{ path: '.myagent/rules.md', content: rulesMarkdown(dna) }] }
    ```
+
 2. That's it — `--targets myagent` and `all` pick it up.
 
 ## Layout
 
 ```
 src/dna.ts          DNA schema (zod) — the contract
-src/extractors/     stack, tokens, components, patterns, rules
+src/extractors/     stack, tokens, components, patterns, rules, storybook
 src/adapters/       one file of output per agent; render.ts has shared renderers
-src/commands/       init, extract, generate, sync, check, watch
+src/commands/       init, extract, generate, sync, check, watch, lint, mcp
 test/               node:test + fixture Next.js app
 ```
-
-## Limits
-
-- **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc.
-- CSS and Tailwind extraction remains regex-based for zero-config speed.
-- Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
-- Tailwind v4 `@theme` tokens are read as CSS variables.
-- Storybook stories (when present) are read for richer component context (usage examples, args, argTypes).
-
-## Contributing & Support
-
-- **Report bugs & request features:** [GitHub Issues](https://github.com/atef01/themedna/issues)
-- Found a bug, or want support for a new agent (adapter)? Open an issue — bug reports and new adapter requests are very welcome.
-- Source & documentation: [github.com/atef01/themedna](https://github.com/atef01/themedna)
 
 ## Lint — enforce the design system
 
@@ -167,6 +155,21 @@ Findings appear as inline annotations on the pull request diff.
 
 Run `npx themedna mcp` to start a Model Context Protocol server over stdio, letting AI agents query the design system live (components, props, tokens) instead of reading a large static file. Requires `themedna/dna.json` (run `themedna sync` first).
 
+## Limits
+
+- **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc.
+- CSS and Tailwind extraction remains regex-based for zero-config speed.
+- Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
+- Tailwind v4 `@theme` tokens are read as CSS variables.
+- Storybook stories (when present) are read for richer component context (usage examples, args, argTypes).
+
+## Contributing & Support
+
+- **Report bugs & request features:** [GitHub Issues](https://github.com/atef01/themedna/issues)
+- Found a bug, or want support for a new agent (adapter)? Open an issue — bug reports and new adapter requests are very welcome.
+- Source & documentation: [github.com/atef01/themedna](https://github.com/atef01/themedna)
+
 ## License
 
 MIT © atef01
+EOF
