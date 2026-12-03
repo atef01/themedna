@@ -6,6 +6,7 @@ import { checkCommand } from './commands/check.js';
 import { extractCommand } from './commands/extract.js';
 import { generateCommand } from './commands/generate.js';
 import { initCommand } from './commands/init.js';
+import { lintCommand } from './commands/lint.js';
 import { syncCommand } from './commands/sync.js';
 import { watchCommand } from './commands/watch.js';
 
@@ -23,6 +24,12 @@ program.command('extract').description('Scan a theme and write dna.json')
 program.command('generate').description('Render agent files from dna.json')
   .option('-i, --in <file>', 'dna file', DNA).option('-t, --targets <list>', T)
   .option('-o, --out <dir>', 'project root to write into', '.').option('--no-docs', 'skip docs/ai/*').action(generateCommand);
+
+program.command('lint').description('Check code against the design system (hard-coded colors, arbitrary values, native elements, unknown tokens)')
+  .argument('[paths...]', 'files or folders to check (default: whole project)')
+  .option('-C, --dir <dir>', 'project root', '.').option('--dna <file>', 'use an existing dna.json instead of re-extracting')
+  .option('--json', 'machine-readable output').option('--quiet', 'show errors only').option('--max-warnings <n>', 'fail if warnings exceed n')
+  .action(lintCommand);
 
 for (const [name, desc, fn] of [
   ['sync', 'extract + generate in one step', syncCommand],

@@ -53,3 +53,20 @@ test('extracts Angular attribute-selector components without crashing', async ()
   const badge = dna.components.find(c => c.name === 'BadgeComponent')!;
   assert.ok(badge.example!.code.startsWith('<app-badge'), 'badge example starts with <app-badge');
 });
+
+test('lint finds violations, suggests tokens, honors ignore comments and avoids false positives', async () => {
+  const { lintProject } = await import('../src/lint/index.js');
+  const { findings } = await lintProject(path.join(import.meta.dirname, 'fixtures', 'lint-app'));
+  const bad = findings.filter(f => f.file === 'app/bad.tsx');
+  const by = (r: string) => bad.filter(f => f.rule === r);
+  assert.equal(by('hardcoded-color').length, 2, 'hex + rgb(); hsl(var()) and ignored line are skipped');
+  assert.ok(by('hardcoded-color')[0].suggestion?.includes('bg-brand-500'), 'suggests the matching token utility');
+  assert.equal(by('arbitrary-value').length, 1);
+  assert.equal(by('prefer-component').length, 1);
+  assert.equal(by('unknown-token').length, 1);
+  assert.ok(by('unknown-token')[0].message.includes('--primry'));
+  assert.ok(!bad.some(f => f.message.includes('#add')), 'anchor href is not a color');
+  assert.ok(findings.some(f => f.file === 'app/page.tsx' && f.rule === 'hardcoded-color'), 'existing bg-[#fff] is caught');
+  assert.ok(!findings.some(f => f.file.startsWith('components/ui/')), 'primitives may use native elements');
+  assert.ok(!findings.some(f => f.file === 'app/globals.css'), 'token definition files are skipped');
+});

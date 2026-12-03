@@ -1,0 +1,27 @@
+import pc from 'picocolors';
+import { lintProject } from '../lint/index.js';
+
+export async function lintCommand(paths: string[], opts: { dir: string; dna?: string; json?: boolean; quiet?: boolean; maxWarnings?: string }) {
+  const { findings: all, filesScanned } = await lintProject(opts.dir, { paths, dnaFile: opts.dna });
+  const findings = opts.quiet ? all.filter(f => f.severity === 'error') : all;
+  const errors = all.filter(f => f.severity === 'error').length;
+  const warnings = all.filter(f => f.severity === 'warn').length;
+
+  if (opts.json) {
+    console.log(JSON.stringify({ filesScanned, errors, warnings, findings }, null, 2));
+  } else {
+    let cur = '';
+    for (const f of findings) {
+      if (f.file !== cur) { cur = f.file; console.log('\n' + pc.underline(f.file)); }
+      const tag = f.severity === 'error' ? pc.red('error') : pc.yellow('warn ');
+      console.log(`  ${pc.dim(`${f.line}:${f.col}`.padEnd(7))} ${tag}  ${f.message}${f.suggestion ? pc.dim(' → ' + f.suggestion) : ''}  ${pc.dim(f.rule)}`);
+    }
+    const files = new Set(all.map(f => f.file)).size;
+    console.log('');
+    if (filesScanned === 0) console.log(pc.yellow('⚠ 0 files scanned — check your paths / lint.ignore config'));
+    else if (!all.length) console.log(pc.green(`✓ No design-system violations (${filesScanned} files scanned)`));
+    else console.log((errors ? pc.red : pc.yellow)(`✖ ${all.length} problem${all.length === 1 ? '' : 's'} (${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}) in ${files} file${files === 1 ? '' : 's'}`) + pc.dim(`  · ${filesScanned} scanned`));
+  }
+  const tooManyWarnings = opts.maxWarnings !== undefined && warnings > Number(opts.maxWarnings);
+  if (errors > 0 || tooManyWarnings) process.exit(1);
+}

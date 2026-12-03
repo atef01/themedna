@@ -8,6 +8,11 @@ export interface Config {
   targets?: string[];
   out?: string;
   rules?: { id: string; text: string; severity?: 'must' | 'should' }[];
+  lint?: {
+    ignore?: string[];
+    rules?: Record<string, 'error' | 'warn' | 'off'>;
+    allowColors?: string[];
+  };
 }
 export const CONFIG_FILE = 'themedna.config.json';
 export const loadConfig = (root: string): Config => readJson<Config>(path.join(root, CONFIG_FILE)) ?? {};

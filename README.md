@@ -100,6 +100,32 @@ test/               node:test + fixture Next.js app
 - Found a bug, or want support for a new agent (adapter)? Open an issue — bug reports and new adapter requests are very welcome.
 - Source & documentation: [github.com/atef01/themedna](https://github.com/atef01/themedna)
 
+## Lint — enforce the design system
+
+`themedna lint` checks your code against the extracted theme, so you can verify that agent-generated code actually follows the rules.
+
+```bash
+themedna lint                      # whole project
+themedna lint src/app/pricing      # specific files / folders
+themedna lint --quiet --json       # CI-friendly
+themedna lint --max-warnings 0     # fail on warnings too
+```
+
+| Rule | Default | Catches |
+|---|---|---|
+| `hardcoded-color` | error | `#hex`, `rgb()`, `hsl()` literals — suggests the matching token/utility |
+| `arbitrary-value` | warn | Tailwind `p-[13px]`-style values (`var(--x)` is allowed) |
+| `prefer-component` | warn | native `<button>`/`<input>`/… when the design system has one |
+| `unknown-token` | error | `var(--typo)` not defined in the theme |
+
+Exit code is `1` when there are errors. Configure in `themedna.config.json`:
+
+```json
+{ "lint": { "rules": { "arbitrary-value": "off" }, "allowColors": ["#fff", "#000"], "ignore": ["src/legacy/**"] } }
+```
+
+Suppress a line with `// themedna-ignore-next-line`, `/* themedna-ignore-line hardcoded-color */` or `{/* themedna-ignore-next-line */}`.
+
 ## License
 
 MIT © atef01
