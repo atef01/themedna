@@ -17,7 +17,7 @@ const DNA = 'themedna/dna.json';
 
 program.name('themedna').description('Extract design-system DNA and generate rules, skills and docs for AI coding agents').version('0.1.0');
 
-program.command('init').description('Create themedna.config.json').argument('[dir]', 'project directory', '.').action(initCommand);
+program.command('init').description('Create themedna.config.json').argument('[dir]', 'project directory', '.').option('--yes', 'skip interactive wizard').action(initCommand);
 
 program.command('extract').description('Scan a theme and write dna.json')
   .argument('[dir]', 'project directory', '.').option('-o, --out <file>', 'output file', DNA).action(extractCommand);

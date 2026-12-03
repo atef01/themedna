@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/cover.png" alt="themedna cover" width="100%">
+  <img src="assets/cover.png" alt="themedna — extract your theme's DNA into rules, skills and docs for AI coding agents" width="100%">
 </p>
 
 <p align="center">
@@ -11,11 +11,11 @@
 
 # themedna
 
-**Extract the DNA of an Angular / Next.js theme** and generate **Rules**, **Skills** and **Docs** for AI coding agents (Cursor, GitHub Copilot, Windsurf, Claude Code, Codex / AGENTS.md).
+Extract the DNA of an Angular / Next.js theme and generate **Rules**, **Skills** and **Docs** for AI coding agents (Cursor, GitHub Copilot, Windsurf, Claude Code, Codex / AGENTS.md).
 
 Stop re-explaining your design system to every agent. Point `themedna` at your app once — it reads the real theme source and writes the agent files for you.
 
-```
+```text
 Scan → Extract → dna.json → Adapters → agent files
 ```
 
@@ -24,32 +24,35 @@ Scan → Extract → dna.json → Adapters → agent files
 ```bash
 # Install the published package (or use `npx themedna` for one-off runs)
 npm install themedna
-# Prefer a global CLI? npm i themedna -g   → then run `themedna` instead of `npx themedna`
 
+# Prefer a global CLI? npm i themedna -g   → then run `themedna` instead of `npx themedna`
 cd /path/to/your-app
-npx themedna init          # optional: themedna.config.json (project rules, ignore, targets)
+
+npx themedna init          # interactive: answer a few questions to generate config (or pass --yes to skip)
 npx themedna sync          # extract + generate everything
 npx themedna check         # CI: exit 1 if generated files are stale
 npx themedna watch         # regenerate on theme changes
+npx themedna lint          # check your code against the extracted theme
+npx themedna mcp           # start an MCP server for live AI querying
 ```
 
 ## Commands
 
 | Command | What it does |
-|---|---|
-| `init [dir]` | Create `themedna.config.json` |
+| --- | --- |
+| `init [dir]` | Interactive wizard to create `themedna.config.json` (use `--yes` for defaults) |
 | `extract [dir] -o themedna/dna.json` | Scan the project and write the DNA file |
 | `generate -i dna.json -t cursor,claude -o .` | Render agent files from DNA (`-t all` default) |
 | `sync [dir]` | extract + generate |
 | `check [dir]` | Fail if DNA or generated files are out of date |
 | `watch [dir]` | `sync` on every change |
-| `lint [paths...]` | Check code against the design system |
+| `lint [dir]` | Check code against the design system rules |
 | `mcp` | Start an MCP server (stdio) exposing the design system to AI agents |
 
 ## Output
 
 | Target | Files |
-|---|---|
+| --- | --- |
 | `cursor` | `.cursor/rules/design-system.mdc` |
 | `copilot` | `.github/copilot-instructions.md` |
 | `windsurf` | `.windsurf/rules/design-system.md` |
@@ -64,7 +67,7 @@ npx themedna watch         # regenerate on theme changes
 | `kilo` | `.kilocode/rules.md` |
 | docs (always, `--no-docs` to skip) | `docs/ai/design-tokens.md`, `components.md`, `patterns.md`, `dna.json` |
 
-`AGENTS.md`, `CLAUDE.md` and `copilot-instructions.md` are **merged**: only the block between `<!-- themedna:start -->` and `<!-- themedna:end -->` is managed, so your hand-written notes survive.
+> `AGENTS.md`, `CLAUDE.md` and `copilot-instructions.md` are **merged**: only the block between `<!-- themedna:start -->` and `<!-- themedna:end -->` is managed, so your hand-written notes survive.
 
 ## Config (`themedna.config.json`)
 
@@ -74,29 +77,40 @@ npx themedna watch         # regenerate on theme changes
   "targets": ["cursor", "copilot", "claude"],
   "ignore": ["legacy"],
   "componentDirs": ["blocks"],
-  "rules": [{ "id": "no-gradients", "text": "Never use gradients.", "severity": "must" }]
+  "rules": [{ "id": "no-gradients", "text": "Never use gradients.", "severity": "must" }],
+  "lint": { 
+    "rules": { "arbitrary-value": "off" }, 
+    "allowColors": ["#fff", "#000"], 
+    "ignore": ["src/legacy/**"] 
+  }
 }
 ```
 
 ## Add a new agent
 
 1. Create an adapter in `src/adapters/index.ts`:
-
-   ```ts
-   { id: 'myagent', label: 'My Agent', render: dna => [{ path: '.myagent/rules.md', content: rulesMarkdown(dna) }] }
-   ```
-
+```ts
+{ id: 'myagent', label: 'My Agent', render: dna => [{ path: '.myagent/rules.md', content: rulesMarkdown(dna) }] }
+```
 2. That's it — `--targets myagent` and `all` pick it up.
 
 ## Layout
 
-```
+```text
 src/dna.ts          DNA schema (zod) — the contract
 src/extractors/     stack, tokens, components, patterns, rules, storybook
 src/adapters/       one file of output per agent; render.ts has shared renderers
 src/commands/       init, extract, generate, sync, check, watch, lint, mcp
 test/               node:test + fixture Next.js app
 ```
+
+## Limits
+
+- **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc.
+- **Storybook integration** extracts `args`, `argTypes`, and usage examples to enrich AI context.
+- CSS and Tailwind extraction remains regex-based for zero-config speed.
+- Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
+- Tailwind v4 `@theme` tokens are read as CSS variables.
 
 ## Lint — enforce the design system
 
@@ -110,19 +124,13 @@ themedna lint --max-warnings 0     # fail on warnings too
 ```
 
 | Rule | Default | Catches |
-|---|---|---|
+| --- | --- | --- |
 | `hardcoded-color` | error | `#hex`, `rgb()`, `hsl()` literals — suggests the matching token/utility |
 | `arbitrary-value` | warn | Tailwind `p-[13px]`-style values (`var(--x)` is allowed) |
-| `prefer-component` | warn | native `<button>`/`<input>`/… when the design system has one |
+| `prefer-component` | warn | native `<button>` / `<input>` /… when the design system has one |
 | `unknown-token` | error | `var(--typo)` not defined in the theme |
 
-Exit code is `1` when there are errors. Configure in `themedna.config.json`:
-
-```json
-{ "lint": { "rules": { "arbitrary-value": "off" }, "allowColors": ["#fff", "#000"], "ignore": ["src/legacy/**"] } }
-```
-
-Suppress a line with `// themedna-ignore-next-line`, `/* themedna-ignore-line hardcoded-color */` or `{/* themedna-ignore-next-line */}`.
+Exit code is `1` when there are errors. Suppress a line with `// themedna-ignore-next-line`, `/* themedna-ignore-line hardcoded-color */` or `{/* themedna-ignore-next-line */}`.
 
 ## GitHub Action
 
@@ -141,7 +149,7 @@ jobs:
 ```
 
 | Input | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `command` | `lint` | `lint`, `check`, or `both` |
 | `working-directory` | `.` | Project directory to analyze |
 | `targets` | `` | Agent targets for `check` (e.g. `cursor,claude`) |
@@ -155,21 +163,14 @@ Findings appear as inline annotations on the pull request diff.
 
 Run `npx themedna mcp` to start a Model Context Protocol server over stdio, letting AI agents query the design system live (components, props, tokens) instead of reading a large static file. Requires `themedna/dna.json` (run `themedna sync` first).
 
-## Limits
-
-- **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc.
-- CSS and Tailwind extraction remains regex-based for zero-config speed.
-- Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
-- Tailwind v4 `@theme` tokens are read as CSS variables.
-- Storybook stories (when present) are read for richer component context (usage examples, args, argTypes).
-
 ## Contributing & Support
 
-- **Report bugs & request features:** [GitHub Issues](https://github.com/atef01/themedna/issues)
-- Found a bug, or want support for a new agent (adapter)? Open an issue — bug reports and new adapter requests are very welcome.
-- Source & documentation: [github.com/atef01/themedna](https://github.com/atef01/themedna)
+Report bugs & request features: [GitHub Issues](https://github.com/atef01/themedna/issues)
+
+Found a bug, or want support for a new agent (adapter)? Open an issue — bug reports and new adapter requests are very welcome.
+
+Source & documentation: [github.com/atef01/themedna](https://github.com/atef01/themedna)
 
 ## License
 
-MIT © atef01
-EOF
+MIT © [atef01](https://github.com/atef01)
