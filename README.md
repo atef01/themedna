@@ -43,6 +43,7 @@ npx themedna watch         # regenerate on theme changes
 | `sync [dir]` | extract + generate |
 | `check [dir]` | Fail if DNA or generated files are out of date |
 | `watch [dir]` | `sync` on every change |
+| `mcp` | Start an MCP server (stdio) exposing the design system to AI agents |
 
 ## Output
 
@@ -160,6 +161,10 @@ jobs:
 | `node-version` | `20` | Node version used to run themedna |
 
 Findings appear as inline annotations on the pull request diff.
+
+## MCP Server
+
+Run `npx themedna mcp` to start a Model Context Protocol server over stdio, letting AI agents query the design system live (components, props, tokens) instead of reading a large static file. Requires `themedna/dna.json` (run `themedna sync` first).
 
 ## License
 

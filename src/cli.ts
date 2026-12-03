@@ -7,6 +7,7 @@ import { extractCommand } from './commands/extract.js';
 import { generateCommand } from './commands/generate.js';
 import { initCommand } from './commands/init.js';
 import { lintCommand } from './commands/lint.js';
+import { mcpCommand } from './commands/mcp.js';
 import { syncCommand } from './commands/sync.js';
 import { watchCommand } from './commands/watch.js';
 
@@ -41,5 +42,7 @@ for (const [name, desc, fn] of [
     .option('-t, --targets <list>', T).option('--dna <file>', 'dna file (relative to dir)', DNA).option('--no-docs', 'skip docs/ai/*')
     .action(fn as any);
 }
+
+program.command('mcp').description('Start an MCP server (stdio) exposing the design system to AI agents').action(mcpCommand);
 
 program.parseAsync().catch(e => { console.error(pc.red('✗ ' + (e?.message ?? e))); process.exit(1); });
