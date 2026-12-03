@@ -126,6 +126,33 @@ Exit code is `1` when there are errors. Configure in `themedna.config.json`:
 
 Suppress a line with `// themedna-ignore-next-line`, `/* themedna-ignore-line hardcoded-color */` or `{/* themedna-ignore-next-line */}`.
 
+## GitHub Action
+
+```yaml
+# .github/workflows/design-system.yml
+name: Design system
+on: pull_request
+jobs:
+  themedna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: atef01/themedna@main
+        with:
+          command: lint        # or: check, both
+```
+
+| Input | Default | Description |
+|---|---|---|
+| `command` | `lint` | `lint`, `check`, or `both` |
+| `working-directory` | `.` | Project directory to analyze |
+| `targets` | `` | Agent targets for `check` (e.g. `cursor,claude`) |
+| `max-warnings` | `` | Fail lint if warnings exceed this number |
+| `annotations` | `true` | Show findings as inline PR annotations |
+| `node-version` | `20` | Node version used to run themedna |
+
+Findings appear as inline annotations on the pull request diff.
+
 ## License
 
 MIT © atef01

@@ -1,0 +1,57 @@
+name: 'themedna'
+description: 'Keep AI agent context fresh and enforce your design system on every pull request'
+author: 'atef01'
+branding:
+  icon: 'check-circle'
+  color: 'purple'
+inputs:
+  command:
+    description: 'lint, check, or both. "check" requires generated files to be committed (themedna sync).'
+    default: 'lint'
+  working-directory:
+    description: 'Project directory to analyze'
+    default: '.'
+  targets:
+    description: 'Agent targets for check, e.g. cursor,claude (default: from config, else all)'
+    default: ''
+  max-warnings:
+    description: 'Fail lint if warnings exceed this number (empty = ignore warnings)'
+    default: ''
+  annotations:
+    description: 'Show findings as inline PR annotations'
+    default: 'true'
+  node-version:
+    description: 'Node version used to run themedna'
+    default: '20'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Build themedna
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci && npm run build
+    - name: themedna check
+      if: inputs.command == 'check' || inputs.command == 'both'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        args=()
+        [ -n "$TARGETS" ] && args+=(--targets "$TARGETS")
+        node "$GITHUB_ACTION_PATH/dist/cli.js" check . "${args[@]}"
+    - name: themedna lint
+      if: inputs.command == 'lint' || inputs.command == 'both'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MAX_WARNINGS: ${{ inputs.max-warnings }}
+        ANNOTATIONS: ${{ inputs.annotations }}
+      run: |
+        args=()
+        [ -n "$MAX_WARNINGS" ] && args+=(--max-warnings "$MAX_WARNINGS")
+        fmt=pretty; [ "$ANNOTATIONS" = "true" ] && fmt=github
+        node "$GITHUB_ACTION_PATH/dist/cli.js" lint . --format "$fmt" "${args[@]}"

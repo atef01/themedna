@@ -29,6 +29,7 @@ program.command('lint').description('Check code against the design system (hard-
   .argument('[paths...]', 'files or folders to check (default: whole project)')
   .option('-C, --dir <dir>', 'project root', '.').option('--dna <file>', 'use an existing dna.json instead of re-extracting')
   .option('--json', 'machine-readable output').option('--quiet', 'show errors only').option('--max-warnings <n>', 'fail if warnings exceed n')
+  .option('--format <format>', 'pretty | json | github', 'pretty')
   .action(lintCommand);
 
 for (const [name, desc, fn] of [

@@ -33,3 +33,23 @@ jobs:
           if node dist/cli.js lint -C test/fixtures/lint-app --quiet > /dev/null; then
             echo "lint should have failed on lint-app"; exit 1
           fi
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean fixture passes
+        uses: ./
+        with:
+          command: lint
+          working-directory: test/fixtures/ng-app
+      - name: Violating fixture fails
+        id: bad
+        uses: ./
+        continue-on-error: true
+        with:
+          command: lint
+          working-directory: test/fixtures/lint-app
+          annotations: 'false'
+      - name: Assert the failure
+        if: steps.bad.outcome != 'failure'
+        run: echo "expected lint to fail on lint-app" && exit 1

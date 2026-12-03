@@ -54,6 +54,17 @@ test('extracts Angular attribute-selector components without crashing', async ()
   assert.ok(badge.example!.code.startsWith('<app-badge'), 'badge example starts with <app-badge');
 });
 
+test('githubAnnotation escapes special chars', async () => {
+  const { githubAnnotation } = await import('../src/lint/format.js');
+  const f: any = { severity: 'error', file: 'src/a:b,c.tsx', line: 4, col: 34, rule: 'hardcoded-color', message: 'bad %\nline', suggestion: 'use token' };
+  const out = githubAnnotation(f, 'src/a:b,c.tsx');
+  assert.ok(out.includes('%3A') && out.includes('%2C'), 'file property escaped');
+  assert.ok(out.includes('%25') && out.includes('%0A'), 'message escaped');
+  assert.ok(out.startsWith('::error file='));
+  assert.ok(out.includes('line=4,col=34,title=hardcoded-color::'));
+  const w: any = { severity: 'warn', file: 'x.ts', line: 1, col: 1, rule: 'arbitrary-value', message: 'm' };
+  assert.ok(githubAnnotation(w, 'x.ts').startsWith('::warning'));
+});
 test('lint finds violations, suggests tokens, honors ignore comments and avoids false positives', async () => {
   const { lintProject } = await import('../src/lint/index.js');
   const { findings } = await lintProject(path.join(import.meta.dirname, 'fixtures', 'lint-app'));
