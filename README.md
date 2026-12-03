@@ -48,6 +48,7 @@ npx themedna mcp           # start an MCP server for live AI querying
 | `watch [dir]` | `sync` on every change |
 | `lint [dir]` | Check code against the design system rules |
 | `mcp` | Start an MCP server (stdio) exposing the design system to AI agents |
+| `import-tokens <file>` | Import W3C design tokens from a JSON file |
 
 ## Output
 
@@ -68,6 +69,28 @@ npx themedna mcp           # start an MCP server for live AI querying
 | docs (always, `--no-docs` to skip) | `docs/ai/design-tokens.md`, `components.md`, `patterns.md`, `dna.json` |
 
 > `AGENTS.md`, `CLAUDE.md` and `copilot-instructions.md` are **merged**: only the block between `<!-- themedna:start -->` and `<!-- themedna:end -->` is managed, so your hand-written notes survive.
+
+## Importing Design Tokens
+
+Bridge the gap between design tools and code by importing standard W3C Design Tokens (exported from Figma, Tokens Studio, etc.).
+
+```bash
+npx themedna import-tokens ./tokens.json
+```
+
+**Example `tokens.json`:**
+```json
+{
+  "color": {
+    "primary": {
+      "$value": "#3b82f6",
+      "$type": "color",
+      "$description": "Primary brand color"
+    }
+  }
+}
+```
+Imported tokens are merged into `themedna/dna.json` and take precedence over extracted tokens.
 
 ## Config (`themedna.config.json`)
 
@@ -100,7 +123,7 @@ npx themedna mcp           # start an MCP server for live AI querying
 src/dna.ts          DNA schema (zod) — the contract
 src/extractors/     stack, tokens, components, patterns, rules, storybook
 src/adapters/       one file of output per agent; render.ts has shared renderers
-src/commands/       init, extract, generate, sync, check, watch, lint, mcp
+src/commands/       init, extract, generate, sync, check, watch, lint, mcp, import-tokens
 test/               node:test + fixture Next.js app
 ```
 
@@ -108,9 +131,9 @@ test/               node:test + fixture Next.js app
 
 - **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc.
 - **Storybook integration** extracts `args`, `argTypes`, and usage examples to enrich AI context.
+- **Tailwind v4** `@theme` tokens are parsed natively. W3C design tokens (Figma/Tokens Studio) can be imported directly.
 - CSS and Tailwind extraction remains regex-based for zero-config speed.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
-- Tailwind v4 `@theme` tokens are read as CSS variables.
 
 ## Lint — enforce the design system
 

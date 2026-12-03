@@ -5,6 +5,7 @@ import { adapterIds } from './adapters/index.js';
 import { checkCommand } from './commands/check.js';
 import { extractCommand } from './commands/extract.js';
 import { generateCommand } from './commands/generate.js';
+import { importTokensCommand } from './commands/import-tokens.js';
 import { initCommand } from './commands/init.js';
 import { lintCommand } from './commands/lint.js';
 import { mcpCommand } from './commands/mcp.js';
@@ -44,5 +45,10 @@ for (const [name, desc, fn] of [
 }
 
 program.command('mcp').description('Start an MCP server (stdio) exposing the design system to AI agents').action(mcpCommand);
+
+program.command('import-tokens')
+  .description('Import W3C design tokens from a JSON file (Figma, Tokens Studio)')
+  .argument('<file>', 'path to W3C design tokens JSON')
+  .action(importTokensCommand);
 
 program.parseAsync().catch(e => { console.error(pc.red('✗ ' + (e?.message ?? e))); process.exit(1); });

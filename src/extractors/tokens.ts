@@ -25,6 +25,16 @@ export function categorize(name: string, value: string): Cat {
 
 const DARK_SEL = /\.dark|\[data-theme=["']?dark|\[data-mode=["']?dark|prefers-color-scheme|\.theme-dark/;
 
+function parseThemeBlock(css: string, file: string, map: Map<string, Token>, add: (name: string, value: string, mode: 'default' | 'dark', source: string, cat?: Cat) => void) {
+  const themeMatches = css.matchAll(/@theme\s*\{([^}]*)\}/g);
+  for (const m of themeMatches) {
+    const block = m[1];
+    for (const d of block.matchAll(/(--[\w-]+)\s*:\s*([^;]+)(?:;|$)/g)) {
+      add(d[1], d[2], 'default', file);
+    }
+  }
+}
+
 export async function extractTokens(ctx: Ctx): Promise<{ tokens: Token[]; tailwindConfig?: string }> {
   const map = new Map<string, Token>();
   const add = (name: string, value: string, mode: 'default' | 'dark', source: string, cat?: Cat) => {
@@ -35,6 +45,10 @@ export async function extractTokens(ctx: Ctx): Promise<{ tokens: Token[]; tailwi
 
   for (const f of ctx.styles) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    
+    // Parse Tailwind v4 @theme blocks
+    parseThemeBlock(css, ctx.rel(f), map, add);
+    
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const mode = DARK_SEL.test(m[1]) ? 'dark' : 'default';
       for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+)(?:;|$)/g)) add(d[1], d[2], mode, ctx.rel(f));
