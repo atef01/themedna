@@ -16,6 +16,14 @@ export async function lintCommand(paths: string[], opts: { dir: string; dna?: st
       const tag = f.severity === 'error' ? pc.red('error') : pc.yellow('warn ');
       console.log(`  ${pc.dim(`${f.line}:${f.col}`.padEnd(7))} ${tag}  ${f.message}${f.suggestion ? pc.dim(' → ' + f.suggestion) : ''}  ${pc.dim(f.rule)}`);
     }
+    const rep = new Map<string, number>();
+    for (const f of all) if (f.rule === 'arbitrary-value' && f.match) { const k = f.match.split(':').pop()!; rep.set(k, (rep.get(k) ?? 0) + 1); }
+    const top = [...rep.entries()].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (top.length && !opts.quiet) {
+      console.log(pc.bold('Repeated arbitrary values — candidates for a design token:'));
+      top.forEach(([k, n]) => console.log(`  ${String(n).padStart(3)}×  ${k}`));
+      console.log('');
+    }
     const files = new Set(all.map(f => f.file)).size;
     console.log('');
     if (filesScanned === 0) console.log(pc.yellow('⚠ 0 files scanned — check your paths / lint.ignore config'));

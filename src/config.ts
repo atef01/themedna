@@ -12,6 +12,7 @@ export interface Config {
     ignore?: string[];
     rules?: Record<string, 'error' | 'warn' | 'off'>;
     allowColors?: string[];
+    checkPrimitives?: boolean;
   };
 }
 export const CONFIG_FILE = 'themedna.config.json';

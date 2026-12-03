@@ -1,0 +1,1 @@
+export const f = { variable: '--font-custom' }

@@ -11,7 +11,7 @@ export type Severity = 'error' | 'warn' | 'off';
 export interface Finding {
   file: string; line: number; col: number;
   rule: string; severity: 'error' | 'warn';
-  message: string; suggestion?: string;
+  message: string; suggestion?: string; match?: string;
 }
 export interface LintResult { findings: Finding[]; filesScanned: number }
 
@@ -19,6 +19,9 @@ export const RULE_IDS = ['hardcoded-color', 'arbitrary-value', 'prefer-component
 const DEFAULTS: Record<string, Severity> = { 'hardcoded-color': 'error', 'arbitrary-value': 'warn', 'prefer-component': 'warn', 'unknown-token': 'error' };
 const IGNORED_VAR_PREFIX = /^--(tw|radix|mat|mdc|cdk|next|swiper|framer)-/;
 const NATIVE_TO_DS = ['button', 'input', 'select', 'textarea', 'table'];
+const VARIANT_PREFIX = /^(data|aria|has|supports|nth|group|peer|in|not|min|max)$/;
+const IDIOMATIC_PROP = /^(grid-cols|grid-rows|auto-cols|auto-rows|transition|translate-x|translate-y|duration|delay|ease|content|will-change|aspect|animate|columns)$/;
+const COLOR_KEY = /(color|colour|fill|stroke|background|bg|border|shadow|outline|caret|accent|tint|gradient|ring)['"]?\s*[:=]\s*\{?\s*["'`]$/i;
 
 // ---------- helpers ----------
 const globToRe = (g: string) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/?/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '(?:.*/)?') + '$');
@@ -83,6 +86,14 @@ export async function lintProject(rootDir: string, opts: { paths?: string[]; dna
   }
   files = files.filter(f => !tokenSources.has(ctx.rel(f)) && !ignoreRes.some(r => r.test(ctx.rel(f))));
 
+  const knownVars = new Set<string>();
+  for (const f of ctx.files) {
+    if (!/\.(tsx|jsx|ts|html|css|scss|sass|less)$/.test(f)) continue;
+    const txt = fs.readFileSync(f, 'utf8');
+    for (const m of txt.matchAll(/(--[\w-]+)\s*:/g)) knownVars.add(m[1]);
+    for (const m of txt.matchAll(/["'`](--[\w-]+)["'`]/g)) knownVars.add(m[1]);
+  }
+
   const findings: Finding[] = [];
   const add = (f: Finding, lines: string[]) => { if (sev[f.rule] !== 'off' && !suppressed(lines, f.line - 1, f.rule)) findings.push({ ...f, severity: sev[f.rule] === 'warn' ? 'warn' : 'error' }); };
 
@@ -91,17 +102,22 @@ export async function lintProject(rootDir: string, opts: { paths?: string[]; dna
     const text = fs.readFileSync(file, 'utf8');
     const lines = text.split('\n');
     const isMarkup = /\.(tsx|jsx|ts|html)$/.test(file);
+    const isStyle = /\.(css|scss|sass|less)$/.test(file);
     const isDsPrimitiveDir = /(^|\/)(ui|primitives|atoms)\//i.test(rel);
+    const skipPrimitive = isDsPrimitiveDir && !config.lint?.checkPrimitives;
 
     lines.forEach((line, i) => {
       const t = line.trim();
       if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.startsWith('<!--')) return;
       const at = (idx: number) => ({ file: rel, line: i + 1, col: idx + 1 });
 
+      // 1. hard-coded colors + 2. Tailwind arbitrary values (skipped in primitive dirs unless checkPrimitives)
+      if (!skipPrimitive) {
       // 1. hard-coded colors
       for (const m of line.matchAll(/(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g)) {
         const before = line.slice(0, m.index);
         if (/(href|routerLink|fragment|\bid|\bfor|\bto|url\()\s*[=(:]?\s*\{?\s*["'`]?$/i.test(before)) continue; // anchors / svg refs
+        if (/^#\d+$/.test(m[0]) && !(isStyle || /\[$/.test(before) || COLOR_KEY.test(before) || /[:(]\s*$/.test(before))) continue;
         const hex = normHex(m[0]);
         if (allowColors.has(hex)) continue;
         const tok = colorByHex.get(hex);
@@ -120,10 +136,14 @@ export async function lintProject(rootDir: string, opts: { paths?: string[]; dna
       // 2. Tailwind arbitrary values
       if (isMarkup && ctx.isTailwind) {
         for (const m of line.matchAll(/(?<![\w[-])([a-z][\w:-]*?)-\[([^\]\s]+)\]/g)) {
-          if (/^(data|aria|group|peer|has|supports|in|not|nth)$/.test(m[1].split(':').pop() ?? '')) continue;
-          if (/^(#|rgba?\(|hsla?\(|oklch\()/.test(m[2]) || m[2].includes('var(')) continue; // colors reported above; var() is token-based
-          add({ ...at(m.index!), rule: 'arbitrary-value', severity: 'warn', message: `Arbitrary value "${m[0]}"`, suggestion: 'use a standard utility or a spacing/size token' }, lines);
+          const prefix = m[1], val = m[2];
+          if (VARIANT_PREFIX.test(prefix.split(/[-:]/).pop() ?? '')) continue;
+          if (IDIOMATIC_PROP.test(prefix.split(':').pop() ?? '')) continue;
+          if (/^(#|rgba?\(|hsla?\(|oklch\()/.test(val) || /var\(|calc\(|url\(/.test(val) || /^(inherit|auto|initial|unset)$/.test(val)) continue;
+          add({ ...at(m.index!), rule: 'arbitrary-value', severity: 'warn', message: `Arbitrary value "${m[0]}"`, match: m[0],
+            suggestion: 'use a standard utility or a spacing/size token' }, lines);
         }
+      }
       }
 
       // 3. native element where a design-system component exists
@@ -131,6 +151,12 @@ export async function lintProject(rootDir: string, opts: { paths?: string[]; dna
         for (const m of line.matchAll(/<(button|input|select|textarea|table)(?=[\s>/])/g)) {
           const ds = dsByTag.get(m[1]);
           if (!ds || ds.file === rel) continue;
+          if (m[1] === 'input') {
+            const slice = lines.slice(i, i + 4).join(' ');
+            const end = slice.indexOf('>');
+            const tagText = end >= 0 ? slice.slice(0, end + 1) : slice;
+            if (/type\s*=\s*\{?["'](hidden|file|checkbox|radio|range|color|image|reset|submit|button)["']/i.test(tagText)) continue;
+          }
           add({ ...at(m.index!), rule: 'prefer-component', severity: 'warn', message: `Native <${m[1]}>`, suggestion: `use ${ds.label} from "${ds.imp}"` }, lines);
         }
       }
@@ -138,8 +164,9 @@ export async function lintProject(rootDir: string, opts: { paths?: string[]; dna
       // 4. unknown CSS variable (typo?)
       for (const m of line.matchAll(/var\(\s*(--[\w-]+)/g)) {
         const name = m[1];
-        if (tokenNames.has(name) || IGNORED_VAR_PREFIX.test(name)) continue;
-        if (text.includes(name + ':') || text.includes(`'${name}'`) || text.includes(`"${name}"`)) continue; // defined locally
+        const next = line[m.index! + m[0].length];
+        if (next === '$' || name.endsWith('-')) continue;
+        if (tokenNames.has(name) || knownVars.has(name) || IGNORED_VAR_PREFIX.test(name)) continue;
         add({ ...at(m.index!), rule: 'unknown-token', severity: 'error', message: `Unknown token "${name}"`, suggestion: 'not defined in the theme — typo?' }, lines);
       }
     });

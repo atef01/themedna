@@ -69,4 +69,6 @@ test('lint finds violations, suggests tokens, honors ignore comments and avoids 
   assert.ok(findings.some(f => f.file === 'app/page.tsx' && f.rule === 'hardcoded-color'), 'existing bg-[#fff] is caught');
   assert.ok(!findings.some(f => f.file.startsWith('components/ui/')), 'primitives may use native elements');
   assert.ok(!findings.some(f => f.file === 'app/globals.css'), 'token definition files are skipped');
+  assert.equal(findings.filter(f => f.file === 'app/noise.tsx').length, 0, 'noise.tsx must have no findings');
+  assert.ok(by('prefer-component')[0].suggestion?.includes('"@/components/ui/button"'), 'alias resolved from JSONC tsconfig');
 });
