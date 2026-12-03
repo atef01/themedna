@@ -102,6 +102,7 @@ test/               node:test + fixture Next.js app
 - CSS and Tailwind extraction remains regex-based for zero-config speed.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
 - Tailwind v4 `@theme` tokens are read as CSS variables.
+- Storybook stories (when present) are read for richer component context (usage examples, args, argTypes).
 
 ## Contributing & Support
 

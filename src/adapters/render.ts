@@ -70,6 +70,8 @@ export function componentSkill(c: Component, dna: Dna): OutFile {
     content: ['---', `name: ${slug}`,
       `description: Use when a page or feature needs ${label(c)} from the ${dna.name} design system. Provides import path, API, variants and a real usage example.`,
       '---', '', `# ${c.name}`, '', '```ts', imp, '```', '', '## API', propTable(c), '',
+      ...(c.storybook?.args ? ['## Storybook args', '```json', JSON.stringify(c.storybook.args, null, 2), '```', ''] : []),
+      ...(c.storybook?.argTypes ? ['## Storybook argTypes', '```json', JSON.stringify(c.storybook.argTypes, null, 2), '```', ''] : []),
       ...(variants.length ? ['## Variants', ...variants.map(([k, v]) => `- **${k}**: ${v.map(tick).join(', ')}`), ''] : []),
       c.example ? `## Real usage (${c.example.file})\n\`\`\`${lang(c)}\n${c.example.code}\n\`\`\`\n` : '## Usage\nNo existing usage found; follow the API table.\n',
       '## Rules', '- Theme through variants or tokens, never literal colors/spacing.', '- Use `className` only for layout (margin/width).', ''].join('\n'),

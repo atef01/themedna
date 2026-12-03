@@ -22,6 +22,13 @@ export const Prop = z.object({
   kind: z.enum(['prop', 'input', 'output']).optional(),
 });
 
+export const StorybookData = z.object({
+  componentName: z.string().optional(),
+  args: z.record(z.string(), z.any()).optional(),
+  argTypes: z.record(z.string(), z.any()).optional(),
+  descriptions: z.record(z.string(), z.string()).optional(),
+});
+
 export const Component = z.object({
   name: z.string(),
   framework: z.enum(['react', 'angular']),
@@ -31,7 +38,7 @@ export const Component = z.object({
   description: z.string().optional(),
   props: z.array(Prop),
   variants: z.record(z.string(), z.array(z.string())),
-  /** Angular only: attribute/input/output names used in the component's HTML template. */
+  storybook: StorybookData.optional(),
   templateUsage: z.array(z.string()).optional(),
   example: z.object({ code: z.string(), file: z.string() }).optional(),
 });
@@ -69,6 +76,7 @@ export type Token = z.infer<typeof Token>;
 export type Component = z.infer<typeof Component>;
 export type Page = z.infer<typeof Page>;
 export type Rule = z.infer<typeof Rule>;
+export type StorybookData = z.infer<typeof StorybookData>;
 
 export function emptyDna(name: string): Dna {
   return {
