@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Ctx } from '../context.js';
 import type { Component, Page } from '../dna.js';
-import { balanced, escapeRe, head, selectorUsageRe } from '../util.js';
+import { balanced, escapeRe, head, kebab, selectorUsageRe } from '../util.js';
 import { extractAngularComponentsAST } from './angular-ast.js';
 import { extractComponentsAST } from './components-ast.js';
 
@@ -18,6 +18,16 @@ function parseVariants(t: string): Record<string, string[]> {
     re.lastIndex = s + inner.length + 2;
   }
   return res;
+}
+
+/** Build a regex to find React component usage: <Name followed by whitespace, > or /> */
+function reactUsageRe(name: string): RegExp {
+  return new RegExp(`<${escapeRe(name)}\\b[^>]*?(?:/>|>)`);
+}
+
+/** Build a regex to find Angular selector usage */
+function angularUsageRe(selector: string): RegExp | null {
+  return selectorUsageRe(selector);
 }
 
 export function extractComponents(ctx: Ctx): { components: Component[]; pages: Page[] } {
@@ -84,7 +94,7 @@ export function extractComponents(ctx: Ctx): { components: Component[]; pages: P
   for (const c of components) {
     const re = c.framework === 'angular'
       ? (c.selector ? selectorUsageRe(c.selector) : null)
-      : new RegExp(`<${escapeRe(c.name)}\\b[^>]*?(?:/>|>[\\s\\S]{0,200}?</${escapeRe(c.name)}>)`);
+      : reactUsageRe(c.name);
     if (!re) continue;
     for (const s of ctx.src) {
       if (s.rel === c.file) continue;
@@ -92,5 +102,28 @@ export function extractComponents(ctx: Ctx): { components: Component[]; pages: P
       if (m) { c.example = { code: m[0].slice(0, 400), file: s.rel }; break; }
     }
   }
+
+  // Count usage: how many OTHER source files use each component
+  const allSourceFiles = ctx.src.map(s => s.rel);
+  for (const c of components) {
+    let count = 0;
+    if (c.framework === 'react') {
+      const re = reactUsageRe(c.name);
+      for (const s of ctx.src) {
+        if (s.rel === c.file) continue;
+        if (re.test(s.text)) count++;
+      }
+    } else if (c.framework === 'angular' && c.selector) {
+      const re = angularUsageRe(c.selector);
+      if (re) {
+        for (const s of ctx.src) {
+          if (s.rel === c.file) continue;
+          if (re.test(s.text)) count++;
+        }
+      }
+    }
+    c.usage = count;
+  }
+
   return { components, pages };
 }

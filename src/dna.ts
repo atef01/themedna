@@ -41,6 +41,7 @@ export const Component = z.object({
   storybook: StorybookData.optional(),
   templateUsage: z.array(z.string()).optional(),
   example: z.object({ code: z.string(), file: z.string() }).optional(),
+  usage: z.number().optional(),
 });
 
 export const Page = z.object({ file: z.string(), snippet: z.string() });
