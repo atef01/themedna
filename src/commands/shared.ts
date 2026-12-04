@@ -4,6 +4,7 @@ import { docFiles } from '../adapters/render.js';
 import { resolveTargets } from '../adapters/index.js';
 import type { OutFile } from '../adapters/types.js';
 import type { Dna } from '../dna.js';
+import type { Profile } from '../config.js';
 
 export const START = '<!-- themedna:start -->';
 export const END = '<!-- themedna:end -->';
@@ -18,8 +19,8 @@ export function applyMarkers(existing: string, block: string): string {
 
 export interface Planned { path: string; abs: string; final: string; changed: boolean; isNew: boolean }
 
-export function plan(dna: Dna, targets: string | string[], outDir: string, docs = true): Planned[] {
-  const files: OutFile[] = [...resolveTargets(targets).flatMap(a => a.render(dna)), ...(docs ? docFiles(dna) : [])];
+export function plan(dna: Dna, targets: string | string[], outDir: string, docs = true, profile: Profile = 'standard'): Planned[] {
+  const files: OutFile[] = [...resolveTargets(targets).flatMap(a => a.render(dna, profile)), ...(docs ? docFiles(dna) : [])];
   return files.map(f => {
     const abs = path.join(outDir, f.path);
     const existing = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : '';

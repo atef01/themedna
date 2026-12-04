@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "name": "acme-ui",
+  "stack": {
+    "framework": "Next.js (App Router)",
+    "styling": [
+      "Tailwind CSS 3.4.0",
+      "class-variance-authority (cva)"
+    ],
+    "darkMode": true,
+    "tailwindConfig": "tailwind.config.js"
+  },
+  "tokens": [
+    {
+      "name": "--background",
+      "category": "color",
+      "values": {
+        "default": "0 0% 100%",
+        "dark": "222 47% 4%"
+      },
+      "source": "app/globals.css"
+    },
+    {
+      "name": "--primary",
+      "category": "color",
+      "values": {
+        "default": "222 47% 11%",
+        "dark": "210 40% 98%"
+      },
+      "source": "app/globals.css",
+      "utility": "bg-primary"
+    },
+    {
+      "name": "--radius",
+      "category": "radius",
+      "values": {
+        "default": "0.5rem"
+      },
+      "source": "app/globals.css"
+    },
+    {
+      "name": "--shadow-card",
+      "category": "shadow",
+      "values": {
+        "default": "0 1px 3px rgba(0,0,0,.1)"
+      },
+      "source": "app/globals.css"
+    },
+    {
+      "name": "tw:colors.primary",
+      "category": "color",
+      "values": {
+        "default": "hsl(var(--primary))"
+      },
+      "source": "tailwind.config.js",
+      "utility": "bg-primary"
+    },
+    {
+      "name": "tw:colors.brand.500",
+      "category": "color",
+      "values": {
+        "default": "#6366f1"
+      },
+      "source": "tailwind.config.js",
+      "utility": "bg-brand-500"
+    },
+    {
+      "name": "tw:colors.brand",
+      "category": "color",
+      "values": {
+        "default": "#4f46e5"
+      },
+      "source": "tailwind.config.js",
+      "utility": "bg-brand"
+    },
+    {
+      "name": "tw:borderRadius.xl",
+      "category": "radius",
+      "values": {
+        "default": "1rem"
+      },
+      "source": "tailwind.config.js"
+    }
+  ],
+  "components": [
+    {
+      "name": "Button",
+      "framework": "react",
+      "file": "components/ui/button.tsx",
+      "importPath": "@/components/ui/button",
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"default\"|\"outline\"",
+          "isRequired": false,
+          "kind": "prop"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\"|\"lg\"",
+          "isRequired": false,
+          "kind": "prop"
+        },
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "isRequired": false,
+          "kind": "prop"
+        }
+      ],
+      "variants": {
+        "variant": [
+          "default",
+          "outline"
+        ],
+        "size": [
+          "sm",
+          "lg"
+        ]
+      },
+      "example": {
+        "code": "<Button variant=\"outline\" size=\"lg\">",
+        "file": "app/page.tsx"
+      },
+      "usage": 1
+    }
+  ],
+  "pages": [
+    {
+      "file": "app/page.tsx",
+      "snippet": "import { Button } from \"@/components/ui/button\"\nexport default function Home(){ return <main className=\"p-4 bg-[#fff]\"><Button variant=\"outline\" size=\"lg\">Go</Button></main> }\n"
+    }
+  ],
+  "patterns": {
+    "topClasses": [
+      [
+        "p-4",
+        1
+      ],
+      [
+        "bg-[#fff]",
+        1
+      ],
+      [
+        "inline-flex",
+        1
+      ]
+    ],
+    "layoutFile": "app/layout.tsx",
+    "layoutSnippet": "export default function L({children}:any){return <html><body>{children}</body></html>}\n",
+    "antiPatterns": {
+      "hardcodedColors": 1,
+      "arbitraryValues": 1
+    }
+  },
+  "rules": [
+    {
+      "id": "tokens-only",
+      "text": "Use Tailwind utilities backed by design tokens (e.g. `bg-primary`, `text-foreground`, `rounded-lg`). Never use arbitrary values like `bg-[#123456]` or `p-[13px]`.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "reuse-components",
+      "text": "Before writing markup, check the component inventory. Compose existing components; only create a new one if none fits, and place it next to its peers.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "variants-cva",
+      "text": "Express visual variants with `cva` and typed `variant`/`size` props, never ad-hoc conditional class strings.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "a11y",
+      "text": "Use semantic elements (`button`, `a`, inputs), labels, `alt` text, and the existing visible focus style.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "no-new-deps",
+      "text": "Do not add dependencies or global CSS for something the design system already covers.",
+      "severity": "should",
+      "origin": "generated"
+    },
+    {
+      "id": "dark-mode",
+      "text": "Every color must come from a token so light and dark themes both work. Never hardcode a color.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "server-first",
+      "text": "Components are Server Components by default; add `\"use client\"` only for state, effects or browser APIs.",
+      "severity": "should",
+      "origin": "generated"
+    }
+  ]
+}

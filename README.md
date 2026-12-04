@@ -34,6 +34,7 @@ npx themedna check         # CI: exit 1 if generated files are stale
 npx themedna watch         # regenerate on theme changes
 npx themedna lint          # check your code against the extracted theme
 npx themedna mcp           # start an MCP server for live AI querying
+npx themedna stats         # show token budget for agent context
 ```
 
 ## Commands
@@ -49,6 +50,7 @@ npx themedna mcp           # start an MCP server for live AI querying
 | `lint [dir]` | Check code against the design system rules |
 | `mcp` | Start an MCP server (stdio) exposing the design system to AI agents |
 | `import-tokens <file>` | Import W3C design tokens from a JSON file |
+| `stats [dir]` | Show token budget for generated agent files (`--profile`, `--max-always-loaded`, `--json`) |
 
 ## Output
 
@@ -58,7 +60,7 @@ npx themedna mcp           # start an MCP server for live AI querying
 | `copilot` | `.github/copilot-instructions.md` |
 | `windsurf` | `.windsurf/rules/design-system.md` |
 | `agents` | `AGENTS.md` |
-| `claude` | `CLAUDE.md`, `.claude/skills/use-<component>/SKILL.md`, `.claude/skills/new-page/SKILL.md` |
+| `claude` | `CLAUDE.md`, `.claude/skills/design-system/SKILL.md` + `components/*.md` (standard/minimal) or `use-<component>/SKILL.md` (full), `.claude/skills/new-page/SKILL.md` |
 | `gemini` | `GEMINI.md` |
 | `cline` | `.clinerules` |
 | `aider` | `.aider.instructions.md` |
@@ -134,6 +136,86 @@ test/               node:test + fixture Next.js app
 - **Tailwind v4** `@theme` tokens are parsed natively. W3C design tokens (Figma/Tokens Studio) can be imported directly.
 - CSS and Tailwind extraction remains regex-based for zero-config speed.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
+
+## Token budget — profiles & `stats`
+
+### Profiles (`--profile`, `config.profile`)
+
+| Profile | Use case | Output |
+|---|---|---|
+| `minimal` | Ultra-low token budget | Stack line, MUST/SHOULD rules, Done-when line, pointer to docs + MCP tools. No inventory, no tokens, no classes. |
+| `standard` (default) | Balanced | Rules (one line each), top 25 components by usage (name + variants), token names by category (max 30 colors), top 15 classes, anti-pattern counts, Done-when line, pointer. |
+| `full` | Maximum context | Today's complete output: rule IDs, full token table with values, all 80 components with file paths, full Definition of done checklist. |
+
+### Grouped design-system skill (standard & minimal)
+
+For the `claude` target, `standard` and `minimal` replace the per-component `use-<component>` skills with:
+
+- `.claude/skills/design-system/SKILL.md` — short description (≤200 chars) + index of all components linking to detail files
+- `.claude/skills/design-system/components/<kebab-name>.md` — one file per component with import, props, variants, real example
+
+This is cheaper because every skill's frontmatter (`description`) is **always loaded**; the body is only read on demand. Fewer skill files = fewer always-loaded frontmatters.
+
+### `themedna stats [dir]`
+
+Shows a token budget table for the planned output.
+
+```bash
+themedna stats                       # standard profile
+themedna stats --profile full        # compare profiles
+themedna stats --max-always-loaded 500 --json  # CI gate
+```
+
+**Sample output (standard):**
+
+```
+Token Budget (profile: standard)
+File                                               Category    ~Tokens Agent
+-------------------------------------------------------------------------------------
+.cursor/rules/design-system.mdc                    on-match          510
+.github/copilot-instructions.md                    always            461 copilot
+.windsurf/rules/design-system.md                   on-match          496
+AGENTS.md                                          always            461 agents
+CLAUDE.md                                          always            461 claude
+.claude/skills/new-page/SKILL.md                   on-demand         221
+.claude/skills/design-system/SKILL.md              on-demand          95
+.claude/skills/design-system/components/button.md  on-demand         140
+GEMINI.md                                          always            461 gemini
+... (other agents)
+-------------------------------------------------------------------------------------
+Total: 7815 tokens
+
+By category:
+  always: 4610 tokens
+  on-match: 1006 tokens
+  on-demand: 2199 tokens
+
+Always loaded per agent:
+  copilot: 461 tokens
+  agents: 461 tokens
+  claude: 461 tokens
+  ...
+```
+
+**Always-loaded totals for the fixture (next-app):**
+
+| Profile | Always-loaded (per agent) | Total tokens |
+|---|---|---|
+| `minimal` | ~348 | 6,458 |
+| `standard` | ~461 | 7,815 |
+| `full` | ~589 | 9,301 |
+
+### Config additions
+
+```json
+{
+  "profile": "standard",
+  "budget": { "alwaysLoadedTokens": 500 }
+}
+```
+
+- `profile`: default profile for `sync`, `generate`, `check`, `watch` (CLI `--profile` overrides).
+- `budget.alwaysLoadedTokens`: default for `stats --max-always-loaded`; CI fails if any single agent's always-loaded total exceeds this.
 
 ## Lint — enforce the design system
 

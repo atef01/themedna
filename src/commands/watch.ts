@@ -5,7 +5,7 @@ import { syncCommand } from './sync.js';
 
 const GENERATED = /(node_modules|[\\/]\.git[\\/]|[\\/]dist[\\/]|[\\/]\.next[\\/]|[\\/]themedna[\\/]|[\\/]\.cursor[\\/]|[\\/]\.claude[\\/]|[\\/]\.windsurf[\\/]|[\\/]docs[\\/]ai[\\/]|AGENTS\.md|CLAUDE\.md|copilot-instructions\.md)/;
 
-export async function watchCommand(dir: string, opts: { targets?: string; docs: boolean; dna: string }) {
+export async function watchCommand(dir: string, opts: { targets?: string; docs: boolean; dna: string; profile?: string }) {
   const root = path.resolve(dir);
   let timer: NodeJS.Timeout | undefined;
   const run = () => syncCommand(root, opts).catch(e => console.error(pc.red(String(e.message ?? e))));

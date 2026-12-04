@@ -1,4 +1,5 @@
 import type { Dna } from '../dna.js';
+import type { Profile } from '../config.js';
 
 export interface OutFile {
   path: string;
@@ -9,5 +10,5 @@ export interface OutFile {
 export interface Adapter {
   id: string;
   label: string;
-  render(dna: Dna): OutFile[];
+  render(dna: Dna, profile?: Profile): OutFile[];
 }
