@@ -9,12 +9,14 @@ import { importTokensCommand } from './commands/import-tokens.js';
 import { initCommand } from './commands/init.js';
 import { lintCommand } from './commands/lint.js';
 import { mcpCommand } from './commands/mcp.js';
+import { statsCommand } from './commands/stats.js';
 import { syncCommand } from './commands/sync.js';
 import { watchCommand } from './commands/watch.js';
 
 const program = new Command();
 const T = `comma list of: ${adapterIds.join(', ')} | all`;
 const DNA = 'themedna/dna.json';
+const PROFILE_OPT = '--profile <minimal|standard|full>';
 
 program.name('themedna').description('Extract design-system DNA and generate rules, skills and docs for AI coding agents').version('0.1.0');
 
@@ -25,7 +27,9 @@ program.command('extract').description('Scan a theme and write dna.json')
 
 program.command('generate').description('Render agent files from dna.json')
   .option('-i, --in <file>', 'dna file', DNA).option('-t, --targets <list>', T)
-  .option('-o, --out <dir>', 'project root to write into', '.').option('--no-docs', 'skip docs/ai/*').action(generateCommand);
+  .option('-o, --out <dir>', 'project root to write into', '.').option('--no-docs', 'skip docs/ai/*')
+  .option(PROFILE_OPT, 'output profile (default: standard)')
+  .action(generateCommand);
 
 program.command('lint').description('Check code against the design system (hard-coded colors, arbitrary values, native elements, unknown tokens)')
   .argument('[paths...]', 'files or folders to check (default: whole project)')
@@ -41,6 +45,7 @@ for (const [name, desc, fn] of [
 ] as const) {
   program.command(name).description(desc).argument('[dir]', 'project directory', '.')
     .option('-t, --targets <list>', T).option('--dna <file>', 'dna file (relative to dir)', DNA).option('--no-docs', 'skip docs/ai/*')
+    .option(PROFILE_OPT, 'output profile (default: standard)')
     .action(fn as any);
 }
 
@@ -50,5 +55,14 @@ program.command('import-tokens')
   .description('Import W3C design tokens from a JSON file (Figma, Tokens Studio)')
   .argument('<file>', 'path to W3C design tokens JSON')
   .action(importTokensCommand);
+
+program.command('stats')
+  .description('Show token budget statistics for generated agent files')
+  .argument('[dir]', 'project directory', '.')
+  .option('-t, --targets <list>', T)
+  .option(PROFILE_OPT, 'output profile (default: standard)')
+  .option('--max-always-loaded <n>', 'fail if any agent exceeds this token budget')
+  .option('--json', 'machine-readable output')
+  .action(statsCommand);
 
 program.parseAsync().catch(e => { console.error(pc.red('✗ ' + (e?.message ?? e))); process.exit(1); });
