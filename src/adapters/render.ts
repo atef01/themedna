@@ -9,10 +9,8 @@ const names = (dna: Dna, cat: string, n: number) => dna.tokens.filter(t => t.cat
 
 function filterTokensForProfile(tokens: Token[], profile: Profile): Token[] {
   if (profile === 'full') return tokens;
-  // For standard/minimal: exclude tw: entries that merely mirror a CSS variable
   return tokens.filter(t => {
     if (t.name.startsWith('tw:')) {
-      // Check if there's a CSS variable with the same value
       const cssVar = tokens.find(css => css.name.startsWith('--') && css.values.default === t.values.default);
       if (cssVar) return false;
     }
@@ -22,6 +20,41 @@ function filterTokensForProfile(tokens: Token[], profile: Profile): Token[] {
 
 function formatVariants(variants: Record<string, string[]>): string {
   return Object.entries(variants).map(([k, v]) => `${k}:${v.join('|')}`).join(', ');
+}
+
+function layoutSection(dna: Dna, profile: Profile): string[] {
+  if (!dna.layout?.graph) return [];
+  if (profile === 'minimal') return [];
+
+  const lines: string[] = ['## Application Layout & Routing', ''];
+  if (profile === 'standard') {
+    lines.push('The following Mermaid diagram shows the UI shell and routing hierarchy. When creating a new page, ensure it is placed in the correct route directory. The global shell (Header, Sidebar, Footer) is handled automatically by the root layout.');
+  } else {
+    lines.push('The following Mermaid diagram shows the complete UI shell, routing hierarchy, and component relationships.');
+  }
+  lines.push('', '```mermaid', dna.layout.graph, '```', '');
+
+  if (dna.layout.shell && dna.layout.shell.length > 0) {
+    lines.push('### Global Shell Components');
+    for (const s of dna.layout.shell) {
+      lines.push(`- **${s.component}** ${s.file ? `(${s.file})` : ''}`);
+    }
+    lines.push('');
+  }
+
+  if (dna.layout.routes && dna.layout.routes.length > 0) {
+    lines.push('### Route Map');
+    for (const r of dna.layout.routes.slice(0, 30)) {
+      const layoutInfo = r.layout ? ` (layout: ${r.layout})` : '';
+      lines.push(`- **${r.path}** → ${r.component}${layoutInfo}`);
+    }
+    if (dna.layout.routes.length > 30) {
+      lines.push(`- …and ${dna.layout.routes.length - 30} more routes`);
+    }
+    lines.push('');
+  }
+
+  return lines;
 }
 
 export function rulesMarkdown(dna: Dna, profile: Profile = 'standard'): string {
@@ -82,6 +115,8 @@ export function rulesMarkdown(dna: Dna, profile: Profile = 'standard'): string {
       ? ['## Anti-patterns', `- ${dna.patterns.antiPatterns.hardcodedColors} hard-coded colors, ${dna.patterns.antiPatterns.arbitraryValues} arbitrary values`]
       : [];
 
+    const layoutLines = layoutSection(dna, profile);
+
     L.push(
       `# ${dna.name} — Design System Rules`,
       '',
@@ -93,6 +128,7 @@ export function rulesMarkdown(dna: Dna, profile: Profile = 'standard'): string {
       ...componentSections, '',
       ...classSection, '',
       ...antiPatternSection, '',
+      ...layoutLines, '',
       'Done when: tokens only, inventory components, light+dark OK, responsive, keyboard-accessible.',
       '',
       'See: `docs/ai/design-tokens.md`, `docs/ai/components.md`, `docs/ai/patterns.md` · MCP: list_components, get_component, list_tokens, check_code',
@@ -126,6 +162,7 @@ export function rulesMarkdown(dna: Dna, profile: Profile = 'standard'): string {
     '## Anti-patterns present in the codebase (do NOT copy)',
     `- ${dna.patterns.antiPatterns.hardcodedColors} hard-coded hex colors`,
     dna.patterns.antiPatterns.arbitraryValues ? `- ${dna.patterns.antiPatterns.arbitraryValues} arbitrary-value utilities` : null, '',
+    ...layoutSection(dna, profile), '',
     '## Definition of done',
     '- [ ] No literal colors / spacing / radii / shadows',
     '- [ ] Only inventory components (or a justified new one beside its peers)',
@@ -202,6 +239,14 @@ export function componentDetailFile(c: Component, dna: Dna): OutFile {
 }
 
 export function pageSkill(dna: Dna): OutFile {
+  const layoutGuidance = dna.layout?.shell && dna.layout.shell.length > 0
+    ? `\n## Layout Structure\nThe app uses a global shell with: ${dna.layout.shell.map(s => s.component).join(', ')}. New pages should be placed inside the route directory and will automatically inherit this shell. Do not re-render Header/Sidebar/Footer in page components.`
+    : '';
+
+  const routingGuidance = dna.layout?.routes && dna.layout.routes.length > 0
+    ? `\n## Routing Conventions\nPages follow the route structure:\n${dna.layout.routes.slice(0, 10).map(r => `- ${r.path} → ${r.component}`).join('\n')}${dna.layout.routes.length > 10 ? '\n...' : ''}`
+    : '';
+
   return {
     path: '.claude/skills/new-page/SKILL.md',
     content: ['---', 'name: new-page', `description: Use when asked to create a new page, screen or route in the ${dna.name} app. Gives the recipe and reference pages that match the design system.`, '---', '',
@@ -212,6 +257,8 @@ export function pageSkill(dna: Dna): OutFile {
       '4. Colors, spacing, radius, shadow: tokens only.',
       dna.stack.darkMode ? '5. Verify light and dark mode.' : '5. Verify responsive behavior.',
       '6. Run the Definition of done checklist.', '',
+      ...(layoutGuidance ? [layoutGuidance, ''] : []),
+      ...(routingGuidance ? [routingGuidance, ''] : []),
       '## Reference pages',
       ...(dna.pages.slice(0, 2).flatMap(p => [`### ${p.file}`, '```tsx', p.snippet, '```'])),
       dna.pages.length ? '' : '_No pages detected; see the layout entry in docs/ai/patterns.md._', ''].join('\n'),

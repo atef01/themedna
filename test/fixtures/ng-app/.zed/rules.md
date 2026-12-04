@@ -20,6 +20,18 @@ Framework: Angular · Styling: plain CSS · Dark mode: no
 
 
 
+## Application Layout & Routing
+
+The following Mermaid diagram shows the UI shell and routing hierarchy. When creating a new page, ensure it is placed in the correct route directory. The global shell (Header, Sidebar, Footer) is handled automatically by the root layout.
+
+```mermaid
+graph TD
+    Root[Root Component / app.component.ts]
+    RouterOutlet[Router Outlet]
+    Root --> RouterOutlet
+```
+
+
 Done when: tokens only, inventory components, light+dark OK, responsive, keyboard-accessible.
 
 See: `docs/ai/design-tokens.md`, `docs/ai/components.md`, `docs/ai/patterns.md` · MCP: list_components, get_component, list_tokens, check_code

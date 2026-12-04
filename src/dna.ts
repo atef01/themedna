@@ -60,6 +60,23 @@ export const Rule = z.object({
   origin: z.enum(['generated', 'user']),
 });
 
+export const LayoutShell = z.object({
+  component: z.string(),
+  file: z.string().optional(),
+});
+
+export const LayoutRoute = z.object({
+  path: z.string(),
+  component: z.string(),
+  layout: z.string().nullable(),
+});
+
+export const Layout = z.object({
+  shell: z.array(LayoutShell).default([]),
+  routes: z.array(LayoutRoute).default([]),
+  graph: z.string().default(''),
+});
+
 export const Dna = z.object({
   version: z.literal(1),
   name: z.string(),
@@ -70,6 +87,7 @@ export const Dna = z.object({
   pages: z.array(Page),
   patterns: Patterns,
   rules: z.array(Rule),
+  layout: Layout.optional(),
 });
 
 export type Dna = z.infer<typeof Dna>;
@@ -78,6 +96,9 @@ export type Component = z.infer<typeof Component>;
 export type Page = z.infer<typeof Page>;
 export type Rule = z.infer<typeof Rule>;
 export type StorybookData = z.infer<typeof StorybookData>;
+export type Layout = z.infer<typeof Layout>;
+export type LayoutShell = z.infer<typeof LayoutShell>;
+export type LayoutRoute = z.infer<typeof LayoutRoute>;
 
 export function emptyDna(name: string): Dna {
   return {
@@ -86,6 +107,7 @@ export function emptyDna(name: string): Dna {
     tokens: [], components: [], pages: [],
     patterns: { topClasses: [], antiPatterns: { hardcodedColors: 0, arbitraryValues: 0 } },
     rules: [],
+    layout: { shell: [], routes: [], graph: '' },
   };
 }
 

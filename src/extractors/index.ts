@@ -9,6 +9,7 @@ import { detectStack, enhanceCtxWithFramework } from './stack.js';
 import { extractTokens } from './tokens.js';
 import { extractStorybookData } from './storybook.js';
 import { extractionWarnings } from './warnings.js';
+import { extractLayout } from './layout.js';
 
 export interface ExtractResult {
   dna: Dna;
@@ -37,6 +38,8 @@ export async function extractAll(rootDir: string): Promise<ExtractResult> {
   dna.pages = pages;
   dna.patterns = extractPatterns(ctx);
   dna.rules = generatedRules(ctx, dna);
+  const layout = await extractLayout(ctx);
+  dna.layout = layout;
   const warnings = extractionWarnings(ctx, dna);
   return { dna, warnings };
 }

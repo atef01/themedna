@@ -29,6 +29,22 @@ Full values: `docs/ai/design-tokens.md`
 ## Anti-patterns
 - 1 hard-coded colors, 1 arbitrary values
 
+## Application Layout & Routing
+
+The following Mermaid diagram shows the UI shell and routing hierarchy. When creating a new page, ensure it is placed in the correct route directory. The global shell (Header, Sidebar, Footer) is handled automatically by the root layout.
+
+```mermaid
+graph TD
+    Root[Root Layout / app/layout.tsx]
+    app_layout_tsx[Layout: app/layout.tsx]
+    Home[Home (/)]
+    app_layout_tsx --> Home
+```
+
+### Route Map
+- **/** → Home (layout: app/layout.tsx)
+
+
 Done when: tokens only, inventory components, light+dark OK, responsive, keyboard-accessible.
 
 See: `docs/ai/design-tokens.md`, `docs/ai/components.md`, `docs/ai/patterns.md` · MCP: list_components, get_component, list_tokens, check_code

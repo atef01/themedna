@@ -99,5 +99,10 @@
       "severity": "should",
       "origin": "generated"
     }
-  ]
+  ],
+  "layout": {
+    "shell": [],
+    "routes": [],
+    "graph": "graph TD\n    Root[Root Component / app.component.ts]\n    RouterOutlet[Router Outlet]\n    Root --> RouterOutlet"
+  }
 }

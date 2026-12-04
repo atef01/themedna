@@ -357,3 +357,37 @@ test('doctor on next-app exits 0', async () => {
   }
   assert.equal(exitCode, 0, 'doctor should exit 0 for next-app');
 });
+
+test('extractLayout returns shell, routes, and valid Mermaid graph for next-app', async () => {
+  const { dna } = await extractAll(FIX);
+  assert.ok(dna.layout, 'layout should exist in DNA');
+  const layout = dna.layout!;
+  assert.ok(Array.isArray(layout.shell), 'layout.shell should be an array');
+  assert.ok(Array.isArray(layout.routes), 'layout.routes should be an array');
+  assert.ok(typeof layout.graph === 'string', 'layout.graph should be a string');
+  assert.ok(layout.graph.startsWith('graph TD') || layout.graph.startsWith('graph LR'), 'graph should be valid Mermaid syntax');
+  assert.ok(layout.routes.length > 0, 'should have at least one route');
+  const homeRoute = layout.routes.find(r => r.path === '/');
+  assert.ok(homeRoute, 'should have root route');
+  assert.equal(homeRoute.component, 'Home', 'root route component should be Home');
+});
+
+test('extractLayout returns empty arrays when no app directory', async () => {
+  const { dna } = await extractAll(EMPTY_FIX);
+  assert.ok(dna.layout, 'layout should exist in DNA');
+  const layout = dna.layout!;
+  assert.equal(layout.shell.length, 0, 'shell should be empty');
+  assert.equal(layout.routes.length, 0, 'routes should be empty');
+  assert.equal(layout.graph, '', 'graph should be empty');
+});
+
+test('standard-profile AGENTS.md includes Application Layout & Routing section', async () => {
+  const { dna } = await extractAll(FIX);
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-layout-'));
+  apply(plan(dna, 'all', out, true, 'standard'));
+  const agents = fs.readFileSync(path.join(out, 'AGENTS.md'), 'utf8');
+  assert.ok(agents.includes('## Application Layout & Routing'), 'should contain layout section');
+  assert.ok(agents.includes('```mermaid'), 'should contain Mermaid code block');
+  assert.ok(agents.includes('graph TD'), 'should contain Mermaid graph');
+  assert.ok(agents.includes('Route Map'), 'should contain route map');
+});

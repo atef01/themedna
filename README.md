@@ -22,19 +22,17 @@ Scan → Extract → dna.json → Adapters → agent files
 ## Quick start
 
 ```bash
-# Install the published package (or use `npx themedna` for one-off runs)
 npm install themedna
+# or globally: npm install -g themedna
 
-# Prefer a global CLI? npm i themedna -g   → then run `themedna` instead of `npx themedna`
 cd /path/to/your-app
-
 npx themedna init          # interactive: answer a few questions to generate config (or pass --yes to skip)
 npx themedna sync          # extract + generate everything
 npx themedna check         # CI: exit 1 if generated files are stale
 npx themedna watch         # regenerate on theme changes
 npx themedna lint          # check your code against the extracted theme
+npx themedna stats         # analyze token budget and context size
 npx themedna mcp           # start an MCP server for live AI querying
-npx themedna stats         # show token budget for agent context
 ```
 
 ## Commands
@@ -48,9 +46,9 @@ npx themedna stats         # show token budget for agent context
 | `check [dir]` | Fail if DNA or generated files are out of date |
 | `watch [dir]` | `sync` on every change |
 | `lint [dir]` | Check code against the design system rules |
-| `mcp` | Start an MCP server (stdio) exposing the design system to AI agents |
+| `stats [dir]` | Analyze token budget and context size for AI agents |
 | `import-tokens <file>` | Import W3C design tokens from a JSON file |
-| `stats [dir]` | Show token budget for generated agent files (`--profile`, `--max-always-loaded`, `--json`) |
+| `mcp` | Start an MCP server (stdio) exposing the design system to AI agents |
 
 ## Output
 
@@ -60,7 +58,7 @@ npx themedna stats         # show token budget for agent context
 | `copilot` | `.github/copilot-instructions.md` |
 | `windsurf` | `.windsurf/rules/design-system.md` |
 | `agents` | `AGENTS.md` |
-| `claude` | `CLAUDE.md`, `.claude/skills/design-system/SKILL.md` + `components/*.md` (standard/minimal) or `use-<component>/SKILL.md` (full), `.claude/skills/new-page/SKILL.md` |
+| `claude` | `CLAUDE.md`, `.claude/skills/design-system/SKILL.md`, `.claude/skills/new-page/SKILL.md` |
 | `gemini` | `GEMINI.md` |
 | `cline` | `.clinerules` |
 | `aider` | `.aider.instructions.md` |
@@ -72,6 +70,19 @@ npx themedna stats         # show token budget for agent context
 
 > `AGENTS.md`, `CLAUDE.md` and `copilot-instructions.md` are **merged**: only the block between `<!-- themedna:start -->` and `<!-- themedna:end -->` is managed, so your hand-written notes survive.
 
+## Token Budget & Profiles
+
+Control the size of the AI context window using `--profile <minimal|standard|full>` (default: `standard`).
+- **full**: Complete documentation, all components, all tokens, per-component skills.
+- **standard**: Top 25 most-used components, grouped skills, token names only (no values). ~50% cheaper in LLM tokens.
+- **minimal**: Only MUST/SHOULD rules and stack context. Ultra-lightweight.
+
+Run `npx themedna stats` to see exactly how many tokens each agent will load.
+
+## Layout & Architecture Mapping
+
+`themedna` extracts your application shell (Header, Sidebar, Navbar) and routing hierarchy, generating a Mermaid.js graph. This ensures AI agents know exactly where to inject new pages and how they relate to the global UI.
+
 ## Importing Design Tokens
 
 Bridge the gap between design tools and code by importing standard W3C Design Tokens (exported from Figma, Tokens Studio, etc.).
@@ -79,29 +90,18 @@ Bridge the gap between design tools and code by importing standard W3C Design To
 ```bash
 npx themedna import-tokens ./tokens.json
 ```
-
-**Example `tokens.json`:**
-```json
-{
-  "color": {
-    "primary": {
-      "$value": "#3b82f6",
-      "$type": "color",
-      "$description": "Primary brand color"
-    }
-  }
-}
-```
-Imported tokens are merged into `themedna/dna.json` and take precedence over extracted tokens.
+Imported tokens are merged into `themedna/dna.json` and take precedence over extracted tokens. Tailwind v4 `@theme` blocks are also parsed natively.
 
 ## Config (`themedna.config.json`)
 
 ```json
 {
   "name": "Acme UI",
+  "profile": "standard",
   "targets": ["cursor", "copilot", "claude"],
   "ignore": ["legacy"],
   "componentDirs": ["blocks"],
+  "budget": { "alwaysLoadedTokens": 5000 },
   "rules": [{ "id": "no-gradients", "text": "Never use gradients.", "severity": "must" }],
   "lint": { 
     "rules": { "arbitrary-value": "off" }, 
@@ -115,7 +115,7 @@ Imported tokens are merged into `themedna/dna.json` and take precedence over ext
 
 1. Create an adapter in `src/adapters/index.ts`:
 ```ts
-{ id: 'myagent', label: 'My Agent', render: dna => [{ path: '.myagent/rules.md', content: rulesMarkdown(dna) }] }
+{ id: 'myagent', label: 'My Agent', render: (dna, profile) => [{ path: '.myagent/rules.md', content: rulesMarkdown(dna, profile) }] }
 ```
 2. That's it — `--targets myagent` and `all` pick it up.
 
@@ -123,9 +123,10 @@ Imported tokens are merged into `themedna/dna.json` and take precedence over ext
 
 ```text
 src/dna.ts          DNA schema (zod) — the contract
-src/extractors/     stack, tokens, components, patterns, rules, storybook
+src/budget.ts       Token estimation and profile logic
+src/extractors/     stack, tokens, components, patterns, rules, storybook, layout
 src/adapters/       one file of output per agent; render.ts has shared renderers
-src/commands/       init, extract, generate, sync, check, watch, lint, mcp, import-tokens
+src/commands/       init, extract, generate, sync, check, watch, lint, stats, mcp, import-tokens
 test/               node:test + fixture Next.js app
 ```
 
@@ -133,89 +134,9 @@ test/               node:test + fixture Next.js app
 
 - **Component extraction** uses AST parsing (`ts-morph` and `@angular/compiler`) for exact React and Angular prop types, inputs, outputs, and JSDoc.
 - **Storybook integration** extracts `args`, `argTypes`, and usage examples to enrich AI context.
-- **Tailwind v4** `@theme` tokens are parsed natively. W3C design tokens (Figma/Tokens Studio) can be imported directly.
+- **Layout extraction** supports Next.js App Router and Angular Routing.
 - CSS and Tailwind extraction remains regex-based for zero-config speed.
 - Tailwind `.ts` configs need Node 22+ to be evaluated; CSS variables are always captured.
-
-## Token budget — profiles & `stats`
-
-### Profiles (`--profile`, `config.profile`)
-
-| Profile | Use case | Output |
-|---|---|---|
-| `minimal` | Ultra-low token budget | Stack line, MUST/SHOULD rules, Done-when line, pointer to docs + MCP tools. No inventory, no tokens, no classes. |
-| `standard` (default) | Balanced | Rules (one line each), top 25 components by usage (name + variants), token names by category (max 30 colors), top 15 classes, anti-pattern counts, Done-when line, pointer. |
-| `full` | Maximum context | Today's complete output: rule IDs, full token table with values, all 80 components with file paths, full Definition of done checklist. |
-
-### Grouped design-system skill (standard & minimal)
-
-For the `claude` target, `standard` and `minimal` replace the per-component `use-<component>` skills with:
-
-- `.claude/skills/design-system/SKILL.md` — short description (≤200 chars) + index of all components linking to detail files
-- `.claude/skills/design-system/components/<kebab-name>.md` — one file per component with import, props, variants, real example
-
-This is cheaper because every skill's frontmatter (`description`) is **always loaded**; the body is only read on demand. Fewer skill files = fewer always-loaded frontmatters.
-
-### `themedna stats [dir]`
-
-Shows a token budget table for the planned output.
-
-```bash
-themedna stats                       # standard profile
-themedna stats --profile full        # compare profiles
-themedna stats --max-always-loaded 500 --json  # CI gate
-```
-
-**Sample output (standard):**
-
-```
-Token Budget (profile: standard)
-File                                               Category    ~Tokens Agent
--------------------------------------------------------------------------------------
-.cursor/rules/design-system.mdc                    on-match          510
-.github/copilot-instructions.md                    always            461 copilot
-.windsurf/rules/design-system.md                   on-match          496
-AGENTS.md                                          always            461 agents
-CLAUDE.md                                          always            461 claude
-.claude/skills/new-page/SKILL.md                   on-demand         221
-.claude/skills/design-system/SKILL.md              on-demand          95
-.claude/skills/design-system/components/button.md  on-demand         140
-GEMINI.md                                          always            461 gemini
-... (other agents)
--------------------------------------------------------------------------------------
-Total: 7815 tokens
-
-By category:
-  always: 4610 tokens
-  on-match: 1006 tokens
-  on-demand: 2199 tokens
-
-Always loaded per agent:
-  copilot: 461 tokens
-  agents: 461 tokens
-  claude: 461 tokens
-  ...
-```
-
-**Always-loaded totals for the fixture (next-app):**
-
-| Profile | Always-loaded (per agent) | Total tokens |
-|---|---|---|
-| `minimal` | ~348 | 6,458 |
-| `standard` | ~461 | 7,815 |
-| `full` | ~589 | 9,301 |
-
-### Config additions
-
-```json
-{
-  "profile": "standard",
-  "budget": { "alwaysLoadedTokens": 500 }
-}
-```
-
-- `profile`: default profile for `sync`, `generate`, `check`, `watch` (CLI `--profile` overrides).
-- `budget.alwaysLoadedTokens`: default for `stats --max-always-loaded`; CI fails if any single agent's always-loaded total exceeds this.
 
 ## Lint — enforce the design system
 
@@ -248,7 +169,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: atef01/themedna@main
+      - uses: atef01/themedna@v2
         with:
           command: lint        # or: check, both
 ```
@@ -267,42 +188,6 @@ Findings appear as inline annotations on the pull request diff.
 ## MCP Server
 
 Run `npx themedna mcp` to start a Model Context Protocol server over stdio, letting AI agents query the design system live (components, props, tokens) instead of reading a large static file. Requires `themedna/dna.json` (run `themedna sync` first).
-
-## Troubleshooting
-
-### `themedna doctor`
-
-Run `themedna doctor` to diagnose extraction health. It prints:
-- Resolved project root and package.json location
-- Detected framework and styling
-- Counts of source files, style files, tokens by category, components
-- Config file used and ignored folders
-- All extraction warnings (see below)
-- Final verdict: "Looks healthy" or "N problem(s) found" (exits 1 if problems)
-
-### Extraction Warnings
-
-Each warning explains what's missing and how to fix it:
-
-| Warning | Meaning | Fix |
-|---|---|---|
-| `No package.json in <root>...` | No package.json at the project root | Run themedna from your app folder, or pass the folder: `themedna sync ./my-app` |
-| `No .tsx/.jsx/.ts/.html files found under <root>...` | No source files scanned | Wrong folder, or everything is in an ignored directory. Check `ignore` in config. |
-| `No framework detected (react/next/@angular/core/vue)...` | No known framework in dependencies | Add the framework to `dependencies` or `peerDependencies` in package.json. |
-| `No design tokens found...` | Zero tokens extracted | Tokens come from CSS variables (`--name: value`), SCSS variables (`$name`), or a Tailwind config. |
-| `No components detected...` | Zero components but source files exist | Components are recognized in folders named `components`, `ui`, `shared`, `elements`, `primitives`, `widgets`, `atoms`, `molecules`; add folders with `componentDirs` in `themedna.config.json`. |
-
-### `componentDirs` config
-
-If your components live in non-standard folders, add them to `themedna.config.json`:
-
-```json
-{
-  "componentDirs": ["blocks", "features", "custom-ui"]
-}
-```
-
-This tells the extractor where to look for component files.
 
 ## Contributing & Support
 

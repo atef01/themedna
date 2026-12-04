@@ -196,5 +196,16 @@
       "severity": "should",
       "origin": "generated"
     }
-  ]
+  ],
+  "layout": {
+    "shell": [],
+    "routes": [
+      {
+        "path": "/",
+        "component": "Home",
+        "layout": "app/layout.tsx"
+      }
+    ],
+    "graph": "graph TD\n    Root[Root Layout / app/layout.tsx]\n    app_layout_tsx[Layout: app/layout.tsx]\n    Home[Home (/)]\n    app_layout_tsx --> Home"
+  }
 }

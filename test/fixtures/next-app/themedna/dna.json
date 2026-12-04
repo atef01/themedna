@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "acme-ui",
-  "generatedAt": "2026-12-04T16:06:29.713Z",
+  "generatedAt": "2026-12-04T16:28:56.289Z",
   "stack": {
     "framework": "Next.js (App Router)",
     "styling": [
@@ -197,5 +197,16 @@
       "severity": "should",
       "origin": "generated"
     }
-  ]
+  ],
+  "layout": {
+    "shell": [],
+    "routes": [
+      {
+        "path": "/",
+        "component": "Home",
+        "layout": "app/layout.tsx"
+      }
+    ],
+    "graph": "graph TD\n    Root[Root Layout / app/layout.tsx]\n    app_layout_tsx[Layout: app/layout.tsx]\n    Home[Home (/)]\n    app_layout_tsx --> Home"
+  }
 }

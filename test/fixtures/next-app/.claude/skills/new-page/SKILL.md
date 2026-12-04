@@ -12,6 +12,11 @@ description: Use when asked to create a new page, screen or route in the acme-ui
 5. Verify light and dark mode.
 6. Run the Definition of done checklist.
 
+
+## Routing Conventions
+Pages follow the route structure:
+- / → Home
+
 ## Reference pages
 ### app/page.tsx
 ```tsx

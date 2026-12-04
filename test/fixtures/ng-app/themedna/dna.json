@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "ng-demo",
-  "generatedAt": "2026-12-04T16:07:10.861Z",
+  "generatedAt": "2026-12-04T16:26:04.575Z",
   "stack": {
     "framework": "Angular",
     "styling": [],
@@ -100,5 +100,10 @@
       "severity": "should",
       "origin": "generated"
     }
-  ]
+  ],
+  "layout": {
+    "shell": [],
+    "routes": [],
+    "graph": "graph TD\n    Root[Root Component / app.component.ts]\n    RouterOutlet[Router Outlet]\n    Root --> RouterOutlet"
+  }
 }
