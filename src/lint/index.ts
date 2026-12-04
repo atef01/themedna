@@ -1,11 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { loadConfig } from '../config.js';
 import { buildCtx } from '../context.js';
 import type { Dna } from '../dna.js';
 import { readDna } from '../dna.js';
 import { extractAll } from '../extractors/index.js';
 import { selectorLabel } from '../util.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export type Severity = 'error' | 'warn' | 'off';
 export interface Finding {
@@ -53,7 +53,7 @@ function suppressed(lines: string[], i: number, rule: string): boolean {
 export async function lintProject(rootDir: string, opts: { paths?: string[]; dnaFile?: string } = {}): Promise<LintResult> {
   const root = path.resolve(rootDir);
   const config = loadConfig(root);
-  const dna: Dna = opts.dnaFile ? readDna(path.resolve(opts.dnaFile)) : await extractAll(root);
+  const dna: Dna = opts.dnaFile ? readDna(path.resolve(opts.dnaFile)) : (await extractAll(root)).dna;
   const ctx = buildCtx(root, config);
   const sev = { ...DEFAULTS, ...(config.lint?.rules ?? {}) };
   const allowColors = new Set((config.lint?.allowColors ?? []).map(c => (c.startsWith('#') ? normHex(c) : c.toLowerCase())));

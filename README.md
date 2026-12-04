@@ -268,6 +268,42 @@ Findings appear as inline annotations on the pull request diff.
 
 Run `npx themedna mcp` to start a Model Context Protocol server over stdio, letting AI agents query the design system live (components, props, tokens) instead of reading a large static file. Requires `themedna/dna.json` (run `themedna sync` first).
 
+## Troubleshooting
+
+### `themedna doctor`
+
+Run `themedna doctor` to diagnose extraction health. It prints:
+- Resolved project root and package.json location
+- Detected framework and styling
+- Counts of source files, style files, tokens by category, components
+- Config file used and ignored folders
+- All extraction warnings (see below)
+- Final verdict: "Looks healthy" or "N problem(s) found" (exits 1 if problems)
+
+### Extraction Warnings
+
+Each warning explains what's missing and how to fix it:
+
+| Warning | Meaning | Fix |
+|---|---|---|
+| `No package.json in <root>...` | No package.json at the project root | Run themedna from your app folder, or pass the folder: `themedna sync ./my-app` |
+| `No .tsx/.jsx/.ts/.html files found under <root>...` | No source files scanned | Wrong folder, or everything is in an ignored directory. Check `ignore` in config. |
+| `No framework detected (react/next/@angular/core/vue)...` | No known framework in dependencies | Add the framework to `dependencies` or `peerDependencies` in package.json. |
+| `No design tokens found...` | Zero tokens extracted | Tokens come from CSS variables (`--name: value`), SCSS variables (`$name`), or a Tailwind config. |
+| `No components detected...` | Zero components but source files exist | Components are recognized in folders named `components`, `ui`, `shared`, `elements`, `primitives`, `widgets`, `atoms`, `molecules`; add folders with `componentDirs` in `themedna.config.json`. |
+
+### `componentDirs` config
+
+If your components live in non-standard folders, add them to `themedna.config.json`:
+
+```json
+{
+  "componentDirs": ["blocks", "features", "custom-ui"]
+}
+```
+
+This tells the extractor where to look for component files.
+
 ## Contributing & Support
 
 Report bugs & request features: [GitHub Issues](https://github.com/atef01/themedna/issues)

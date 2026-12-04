@@ -7,11 +7,11 @@ import { plan } from './shared.js';
 import fs from 'node:fs';
 
 /** Exit 1 if committed dna/agent files are out of date with the theme (use in CI). */
-export async function checkCommand(dir: string, opts: { targets?: string; docs: boolean; dna: string; profile?: string }) {
+export async function checkCommand(dir: string, opts: { targets?: string; docs: boolean; dna: string; profile?: string; strict?: boolean }) {
   const root = path.resolve(dir);
   const config = loadConfig(root);
   const profile = (opts.profile ?? config.profile ?? 'standard') as 'minimal' | 'standard' | 'full';
-  const fresh = await extractAll(root);
+  const { dna: fresh, warnings } = await extractAll(root);
   const problems: string[] = [];
   const dnaFile = path.join(root, opts.dna);
   if (!fs.existsSync(dnaFile)) problems.push(`${opts.dna} is missing`);
@@ -19,7 +19,6 @@ export async function checkCommand(dir: string, opts: { targets?: string; docs: 
   for (const p of plan(fresh, opts.targets ?? config.targets?.join(',') ?? 'all', root, opts.docs, profile)) if (p.changed) problems.push(`${p.path} is ${p.isNew ? 'missing' : 'out of date'}`);
 
   // Detect stale generated files that don't belong to the current profile
-  // Specifically: .claude/skills/use-* folders from a previous 'full' run when profile is now standard/minimal
   if (profile !== 'full') {
     const claudeSkillsDir = path.join(root, '.claude', 'skills');
     if (fs.existsSync(claudeSkillsDir)) {
@@ -43,5 +42,12 @@ export async function checkCommand(dir: string, opts: { targets?: string; docs: 
     console.error(pc.dim('Run: themedna sync'));
     process.exit(1);
   }
+
   console.log(pc.green(`✓ Agent context is up to date (${profile})`));
+
+  if (warnings.length) {
+    console.error(pc.yellow('\nWarnings:'));
+    warnings.forEach(w => console.error(pc.yellow('  - ' + w)));
+    if (opts.strict) process.exit(1);
+  }
 }

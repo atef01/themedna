@@ -5,14 +5,21 @@ import { Dna, emptyDna } from '../dna.js';
 import { extractComponents } from './components.js';
 import { extractPatterns } from './patterns.js';
 import { generatedRules } from './rules.js';
-import { detectStack } from './stack.js';
+import { detectStack, enhanceCtxWithFramework } from './stack.js';
 import { extractTokens } from './tokens.js';
 import { extractStorybookData } from './storybook.js';
+import { extractionWarnings } from './warnings.js';
 
-export async function extractAll(rootDir: string): Promise<Dna> {
+export interface ExtractResult {
+  dna: Dna;
+  warnings: string[];
+}
+
+export async function extractAll(rootDir: string): Promise<ExtractResult> {
   const root = path.resolve(rootDir);
   const config = loadConfig(root);
-  const ctx = buildCtx(root, config);
+  let ctx = buildCtx(root, config);
+  ctx = enhanceCtxWithFramework(ctx);
   const dna = emptyDna(config.name ?? ctx.pkg.name ?? path.basename(root));
   dna.stack = detectStack(ctx);
   const { tokens, tailwindConfig } = await extractTokens(ctx);
@@ -30,5 +37,6 @@ export async function extractAll(rootDir: string): Promise<Dna> {
   dna.pages = pages;
   dna.patterns = extractPatterns(ctx);
   dna.rules = generatedRules(ctx, dna);
-  return dna;
+  const warnings = extractionWarnings(ctx, dna);
+  return { dna, warnings };
 }

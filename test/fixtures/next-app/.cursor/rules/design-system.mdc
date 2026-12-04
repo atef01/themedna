@@ -19,6 +19,21 @@ Framework: Next.js (App Router) · Styling: Tailwind CSS 3.4.0, class-variance-a
 1. Do not add dependencies or global CSS for something the design system already covers.
 2. Components are Server Components by default; add `"use client"` only for state, effects or browser APIs.
 
+## Token cheat-sheet
+**Colors:** `--background` `--primary` `tw:colors.primary` `tw:colors.brand.500` `tw:colors.brand`
+**radius:** `--radius` `tw:borderRadius.xl`
+**shadow:** `--shadow-card`
+Full values: `docs/ai/design-tokens.md`
+
+## Component inventory
+- `Button` (variant:default|outline, size:sm|lg)
+
+## Most-used classes
+`p-4` `bg-[#fff]` `inline-flex`
+
+## Anti-patterns
+- 1 hard-coded colors, 1 arbitrary values
+
 Done when: tokens only, inventory components, light+dark OK, responsive, keyboard-accessible.
 
 See: `docs/ai/design-tokens.md`, `docs/ai/components.md`, `docs/ai/patterns.md` · MCP: list_components, get_component, list_tokens, check_code

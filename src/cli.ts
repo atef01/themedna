@@ -3,6 +3,7 @@ import { Command } from 'commander';
 import pc from 'picocolors';
 import { adapterIds } from './adapters/index.js';
 import { checkCommand } from './commands/check.js';
+import { doctorCommand } from './commands/doctor.js';
 import { extractCommand } from './commands/extract.js';
 import { generateCommand } from './commands/generate.js';
 import { importTokensCommand } from './commands/import-tokens.js';
@@ -46,6 +47,7 @@ for (const [name, desc, fn] of [
   program.command(name).description(desc).argument('[dir]', 'project directory', '.')
     .option('-t, --targets <list>', T).option('--dna <file>', 'dna file (relative to dir)', DNA).option('--no-docs', 'skip docs/ai/*')
     .option(PROFILE_OPT, 'output profile (default: standard)')
+    .option('--strict', 'exit 1 if any extraction warnings')
     .action(fn as any);
 }
 
@@ -64,5 +66,10 @@ program.command('stats')
   .option('--max-always-loaded <n>', 'fail if any agent exceeds this token budget')
   .option('--json', 'machine-readable output')
   .action(statsCommand);
+
+program.command('doctor')
+  .description('Diagnose extraction health: show resolved paths, framework, counts, and warnings')
+  .argument('[dir]', 'project directory', '.')
+  .action(doctorCommand);
 
 program.parseAsync().catch(e => { console.error(pc.red('✗ ' + (e?.message ?? e))); process.exit(1); });

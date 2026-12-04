@@ -52,6 +52,36 @@ export function rulesMarkdown(dna: Dna, profile: Profile = 'standard'): string {
       ? ` +${filteredTokens.filter(t => t.category === 'color').length - 30} more in docs/ai/design-tokens.md`
       : '';
 
+    const tokenLines: string[] = [];
+    if (colorNames.length) tokenLines.push(`**Colors:** ${colorNames.join(' ')}${moreColors}`);
+    ['radius', 'shadow', 'typography', 'spacing'].forEach(c => {
+      const catTokens = filteredTokens.filter(t => t.category === c).slice(0, 12);
+      if (catTokens.length) tokenLines.push(`**${c}:** ${catTokens.map(t => tick(t.name)).join(' ')}`);
+    });
+    const tokenSections = tokenLines.length > 0
+      ? ['## Token cheat-sheet', ...tokenLines, 'Full values: `docs/ai/design-tokens.md`']
+      : [];
+
+    const componentLines: string[] = [];
+    if (topComponents.length > 0) {
+      topComponents.forEach(c => {
+        const v = formatVariants(c.variants);
+        componentLines.push(`- ${tick(c.name)} ${v ? `(${v})` : ''}`);
+      });
+      if (dna.components.length > 25) componentLines.push(`- +${dna.components.length - 25} more: use get_component/list_components or docs/ai/components.md`);
+    }
+    const componentSections = componentLines.length > 0
+      ? ['## Component inventory', ...componentLines]
+      : [];
+
+    const classSection = dna.patterns.topClasses.length > 0
+      ? ['## Most-used classes', dna.patterns.topClasses.slice(0, 15).map(([c]) => tick(c)).join(' ')]
+      : [];
+
+    const antiPatternSection = (dna.patterns.antiPatterns.hardcodedColors > 0 || dna.patterns.antiPatterns.arbitraryValues > 0)
+      ? ['## Anti-patterns', `- ${dna.patterns.antiPatterns.hardcodedColors} hard-coded colors, ${dna.patterns.antiPatterns.arbitraryValues} arbitrary values`]
+      : [];
+
     L.push(
       `# ${dna.name} — Design System Rules`,
       '',
@@ -59,24 +89,10 @@ export function rulesMarkdown(dna: Dna, profile: Profile = 'standard'): string {
       '',
       '## MUST', ...rule('must'), '',
       '## SHOULD', ...rule('should'), '',
-      '## Token cheat-sheet',
-      colorNames.length ? `**Colors:** ${colorNames.join(' ')}${moreColors}` : null,
-      ...(['radius', 'shadow', 'typography', 'spacing'] as const).map(c => {
-        const catTokens = filteredTokens.filter(t => t.category === c).slice(0, 12);
-        return catTokens.length ? `**${c}:** ${catTokens.map(t => tick(t.name)).join(' ')}` : null;
-      }),
-      'Full values: `docs/ai/design-tokens.md`', '',
-      '## Component inventory',
-      ...topComponents.map(c => {
-        const v = formatVariants(c.variants);
-        return `- ${tick(c.name)} ${v ? `(${v})` : ''}`;
-      }),
-      dna.components.length > 25 ? `- +${dna.components.length - 25} more: use get_component/list_components or docs/ai/components.md` : null,
-      dna.components.length === 0 ? '_No components detected._' : null, '',
-      '## Most-used classes',
-      dna.patterns.topClasses.slice(0, 15).map(([c]) => tick(c)).join(' ') || '_none detected_', '',
-      '## Anti-patterns',
-      `- ${dna.patterns.antiPatterns.hardcodedColors} hard-coded colors, ${dna.patterns.antiPatterns.arbitraryValues} arbitrary values`, '',
+      ...tokenSections, '',
+      ...componentSections, '',
+      ...classSection, '',
+      ...antiPatternSection, '',
       'Done when: tokens only, inventory components, light+dark OK, responsive, keyboard-accessible.',
       '',
       'See: `docs/ai/design-tokens.md`, `docs/ai/components.md`, `docs/ai/patterns.md` · MCP: list_components, get_component, list_tokens, check_code',

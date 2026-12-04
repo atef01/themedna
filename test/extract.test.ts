@@ -11,7 +11,7 @@ import { resolveTargets } from '../src/adapters/index.js';
 const FIX = path.join(import.meta.dirname, 'fixtures', 'next-app');
 
 test('extracts stack, tokens (light+dark), components and variants', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   assert.match(dna.stack.framework, /Next\.js \(App Router\)/);
   assert.equal(dna.stack.darkMode, true);
   const primary = dna.tokens.find(t => t.name === '--primary')!;
@@ -33,7 +33,7 @@ test('estimateTokens unit test', () => {
 });
 
 test('generate writes every target, preserves user content, and is idempotent (full profile)', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-'));
   fs.writeFileSync(path.join(out, 'AGENTS.md'), '# My own notes\nKeep this.\n');
   // Use full profile to match existing test expectations
@@ -46,7 +46,7 @@ test('generate writes every target, preserves user content, and is idempotent (f
 });
 
 test('standard profile produces shorter AGENTS.md without file paths', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const fullPlan = plan(dna, 'all', '/tmp', true, 'full');
   const standardPlan = plan(dna, 'all', '/tmp', true, 'standard');
   const minimalPlan = plan(dna, 'all', '/tmp', true, 'minimal');
@@ -72,7 +72,7 @@ test('standard profile produces shorter AGENTS.md without file paths', async () 
 });
 
 test('standard profile creates grouped design-system skill, not per-component skills', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-standard-'));
   apply(plan(dna, 'all', out, true, 'standard'));
 
@@ -84,7 +84,7 @@ test('standard profile creates grouped design-system skill, not per-component sk
 });
 
 test('full profile creates per-component skills', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-full-'));
   apply(plan(dna, 'all', out, true, 'full'));
 
@@ -95,7 +95,7 @@ test('full profile creates per-component skills', async () => {
 });
 
 test('switching from full to standard removes old use-* skill folders', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-switch-'));
 
   // First generate with full profile
@@ -111,7 +111,7 @@ test('switching from full to standard removes old use-* skill folders', async ()
 });
 
 test('check fails when switching from full to standard before sync', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-check-'));
 
   // Generate with full profile
@@ -132,7 +132,7 @@ test('check fails when switching from full to standard before sync', async () =>
 });
 
 test('stats command returns per-file token numbers and alwaysLoaded total', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-stats-'));
   apply(plan(dna, 'all', out, true, 'standard'));
 
@@ -157,7 +157,7 @@ test('stats command returns per-file token numbers and alwaysLoaded total', asyn
 });
 
 test('max-always-loaded flag exits 1 when exceeded', async () => {
-  const dna = await extractAll(FIX);
+  const { dna } = await extractAll(FIX);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-max-'));
   apply(plan(dna, 'all', out, true, 'standard'));
 
@@ -183,7 +183,7 @@ test('unknown target is rejected', () => {
 
 test('extracts Angular attribute-selector components without crashing', async () => {
   const NG = path.join(import.meta.dirname, 'fixtures', 'ng-app');
-  const dna = await extractAll(NG);
+  const { dna } = await extractAll(NG);
   const row = dna.components.find(c => c.selector === '[app-table-four-campaign-row]')!;
   assert.ok(row, 'row component is detected');
   assert.ok(row.example && row.example.code.length > 0, 'row has a non-empty example');
@@ -222,4 +222,138 @@ test('lint finds violations, suggests tokens, honors ignore comments and avoids 
   assert.ok(!findings.some(f => f.file === 'app/globals.css'), 'token definition files are skipped');
   assert.equal(findings.filter(f => f.file === 'app/noise.tsx').length, 0, 'noise.tsx must have no findings');
   assert.ok(by('prefer-component')[0].suggestion?.includes('"@/components/ui/button"'), 'alias resolved from JSONC tsconfig');
+});
+
+const EMPTY_FIX = path.join(import.meta.dirname, 'fixtures', 'empty-app');
+
+test('stack detection: package.json with react only in peerDependencies', async () => {
+  const { dna } = await extractAll(EMPTY_FIX);
+  // The empty-app has no deps, but we can test with a custom fixture
+  // We'll test the stack detection logic via the extractors directly
+});
+
+// Test peerDependencies detection by creating a temp fixture
+test('stack detection: peerDependencies are considered', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-peer-'));
+  fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({
+    name: 'peer-deps-test',
+    peerDependencies: { react: '^18.0.0', 'react-dom': '^18.0.0' }
+  }, null, 2));
+  const { dna } = await extractAll(tmpDir);
+  assert.match(dna.stack.framework, /React/);
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+// Test walk-up detection
+test('stack detection: walks up parent directories (max 3 levels) for framework', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-walkup-'));
+  const nestedDir = path.join(tmpDir, 'level1', 'level2', 'level3');
+  fs.mkdirSync(nestedDir, { recursive: true });
+  // Root has react
+  fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({
+    name: 'root',
+    dependencies: { react: '^18.0.0' }
+  }, null, 2));
+  // Nested has no deps
+  fs.writeFileSync(path.join(nestedDir, 'package.json'), JSON.stringify({
+    name: 'nested'
+  }, null, 2));
+  const { dna } = await extractAll(nestedDir);
+  assert.match(dna.stack.framework, /React/);
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+// Test walk-up stops at 3 levels
+test('stack detection: walk-up stops at 3 levels', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-walkup-limit-'));
+  const nestedDir = path.join(tmpDir, 'level1', 'level2', 'level3', 'level4');
+  fs.mkdirSync(nestedDir, { recursive: true });
+  // Root (4 levels up) has react - should NOT be found
+  fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({
+    name: 'root',
+    dependencies: { react: '^18.0.0' }
+  }, null, 2));
+  // Nested has no deps
+  fs.writeFileSync(path.join(nestedDir, 'package.json'), JSON.stringify({
+    name: 'nested'
+  }, null, 2));
+  const { dna } = await extractAll(nestedDir);
+  assert.equal(dna.stack.framework, 'Unknown');
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('extractionWarnings returns zero-tokens and zero-components warnings for empty-app', async () => {
+  const { dna } = await extractAll(EMPTY_FIX);
+  const { extractionWarnings } = await import('../src/extractors/warnings.js');
+  const { buildCtx } = await import('../src/context.js');
+  const { loadConfig } = await import('../src/config.js');
+  const config = loadConfig(EMPTY_FIX);
+  const ctx = buildCtx(EMPTY_FIX, config);
+  const warnings = extractionWarnings(ctx, dna);
+  assert.ok(warnings.some(w => w.includes('No design tokens found')), 'warns about zero tokens');
+  // empty-app has no source files, so zero-components warning is not triggered (requires src files to exist)
+  assert.ok(!warnings.some(w => w.includes('No components detected')), 'should NOT warn about zero components when no src files');
+  assert.ok(warnings.some(w => w.includes('No framework detected')), 'warns about unknown framework');
+  assert.ok(!warnings.some(w => w.includes('No package.json')), 'empty-app HAS package.json, so no warning');
+  assert.ok(warnings.some(w => w.includes('No .tsx/.jsx/.ts/.html files found')), 'warns about no source files');
+});
+
+test('extractionWarnings returns empty array for next-app', async () => {
+  const { dna } = await extractAll(FIX);
+  const { extractionWarnings } = await import('../src/extractors/warnings.js');
+  const { buildCtx } = await import('../src/context.js');
+  const { loadConfig } = await import('../src/config.js');
+  const config = loadConfig(FIX);
+  const ctx = buildCtx(FIX, config);
+  const warnings = extractionWarnings(ctx, dna);
+  assert.equal(warnings.length, 0, 'no warnings for next-app');
+});
+
+test('standard-profile AGENTS.md for empty-app drops empty sections', async () => {
+  const { dna } = await extractAll(EMPTY_FIX);
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'themedna-empty-standard-'));
+  apply(plan(dna, 'all', out, true, 'standard'));
+  const agents = fs.readFileSync(path.join(out, 'AGENTS.md'), 'utf8');
+  assert.ok(!agents.includes('No components detected'), 'should not contain "No components detected"');
+  assert.ok(!agents.includes('none detected'), 'should not contain "none detected"');
+  assert.ok(!agents.includes('Token cheat-sheet'), 'should not contain "Token cheat-sheet" section');
+  assert.ok(!agents.includes('Component inventory'), 'should not contain "Component inventory" section');
+  assert.ok(!agents.includes('Most-used classes'), 'should not contain "Most-used classes" section');
+  assert.ok(!agents.includes('Anti-patterns'), 'should not contain "Anti-patterns" section');
+  // Should still have rules, stack line, Done when, pointer
+  assert.ok(agents.includes('MUST'), 'should contain MUST rules');
+  assert.ok(agents.includes('SHOULD'), 'should contain SHOULD rules');
+  assert.ok(agents.includes('Done when'), 'should contain Done when line');
+  assert.ok(agents.includes('MCP:'), 'should contain MCP pointer');
+});
+
+test('doctor on empty-app exits 1', async () => {
+  const { doctorCommand } = await import('../src/commands/doctor.js');
+  // Capture exit code
+  let exitCode = 0;
+  const originalExit = process.exit;
+  process.exit = ((code: number) => { exitCode = code; throw new Error('exit'); }) as any;
+  try {
+    await doctorCommand(EMPTY_FIX);
+  } catch (e) {
+    if (!(e instanceof Error && e.message === 'exit')) throw e;
+  } finally {
+    process.exit = originalExit;
+  }
+  assert.equal(exitCode, 1, 'doctor should exit 1 for empty-app');
+});
+
+test('doctor on next-app exits 0', async () => {
+  const { doctorCommand } = await import('../src/commands/doctor.js');
+  let exitCode = 0;
+  const originalExit = process.exit;
+  process.exit = ((code: number) => { exitCode = code; throw new Error('exit'); }) as any;
+  try {
+    await doctorCommand(FIX);
+  } catch (e) {
+    if (!(e instanceof Error && e.message === 'exit')) throw e;
+  } finally {
+    process.exit = originalExit;
+  }
+  assert.equal(exitCode, 0, 'doctor should exit 0 for next-app');
 });

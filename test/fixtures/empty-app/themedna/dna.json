@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "name": "empty-app",
+  "generatedAt": "2026-12-04T16:07:00.050Z",
+  "stack": {
+    "framework": "Unknown",
+    "styling": [],
+    "darkMode": false
+  },
+  "tokens": [],
+  "components": [],
+  "pages": [],
+  "patterns": {
+    "topClasses": [],
+    "antiPatterns": {
+      "hardcodedColors": 0,
+      "arbitraryValues": 0
+    }
+  },
+  "rules": [
+    {
+      "id": "tokens-only",
+      "text": "Use design tokens via `var(--token)` / SCSS variables. Never write literal colors, pixel spacing, radii or shadows.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "reuse-components",
+      "text": "Before writing markup, check the component inventory. Compose existing components; only create a new one if none fits, and place it next to its peers.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "variants-props",
+      "text": "Express visual variants with typed props/inputs, never ad-hoc conditional styles.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "a11y",
+      "text": "Use semantic elements (`button`, `a`, inputs), labels, `alt` text, and the existing visible focus style.",
+      "severity": "must",
+      "origin": "generated"
+    },
+    {
+      "id": "no-new-deps",
+      "text": "Do not add dependencies or global CSS for something the design system already covers.",
+      "severity": "should",
+      "origin": "generated"
+    }
+  ]
+}
